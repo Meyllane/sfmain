@@ -1,0 +1,21 @@
+recipes:
+  - ID: 1
+    inputs: [1, 1]
+    output: 3
+    require_tool: false
+    mastery: -1
+    specialization: -1
+
+  - ID: 2
+    inputs: [1, 2]
+    output: 4
+    require_tool: true
+    mastery: 1
+    specialization: -1
+
+  - ID: 2
+    inputs: [1, 1, 1]
+    output: 4
+    require_tool: true
+    mastery: 1
+    specialization: 1

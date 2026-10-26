@@ -26,7 +26,7 @@ import javax.swing.*;
 import java.util.*;
 
 public class ResourceSpotHighlightManager {
-    private SFMain plugin;
+    private final SFMain plugin;
 
     public ResourceSpotHighlightManager(SFMain plugin) {
         this.plugin = plugin;

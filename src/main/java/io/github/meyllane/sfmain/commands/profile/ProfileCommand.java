@@ -7,6 +7,7 @@ import io.github.meyllane.sfmain.commands.arguments.ProfileArgument;
 import io.github.meyllane.sfmain.commands.core.models.ModelUpdateCommandHandler;
 import io.github.meyllane.sfmain.commands.profile.handlers.create.ProfileCreateCommandHandler;
 import io.github.meyllane.sfmain.commands.profile.handlers.update.*;
+import io.github.meyllane.sfmain.commands.profile.handlers.view.ProfileViewCommandHandler;
 
 public class ProfileCommand {
 
@@ -14,6 +15,7 @@ public class ProfileCommand {
     public static void register() {
         new CommandTree("profile")
                 .then(new ProfileCreateCommandHandler().buildBranch())
+                .then(new ProfileViewCommandHandler().buildBranch())
                 .thenNested(
                         new LiteralArgument("update"),
                         new ProfileArgument(ModelUpdateCommandHandler.TARGET_NODE)
