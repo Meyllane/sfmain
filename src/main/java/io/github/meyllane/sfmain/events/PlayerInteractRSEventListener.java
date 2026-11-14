@@ -1,9 +1,9 @@
 package io.github.meyllane.sfmain.events;
 
 import io.github.meyllane.sfmain.SFMain;
-import io.github.meyllane.sfmain.domain.elements.*;
-import io.github.meyllane.sfmain.domain.models.Profile;
-import io.github.meyllane.sfmain.domain.models.ProfileRSInteraction;
+import io.github.meyllane.sfmain.application.models.ResourceSpot;
+import io.github.meyllane.sfmain.application.models.Profile;
+import io.github.meyllane.sfmain.application.models.ProfileRSInteraction;
 import io.github.meyllane.sfmain.errors.ErrorMessage;
 import io.github.meyllane.sfmain.errors.SFException;
 import io.github.meyllane.sfmain.utils.PluginMessageHandler;
@@ -19,7 +19,6 @@ import org.bukkit.inventory.ItemStack;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.Optional;
 

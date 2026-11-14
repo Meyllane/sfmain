@@ -7,8 +7,7 @@ import dev.jorel.commandapi.executors.CommandArguments;
 import io.github.meyllane.sfmain.SFMain;
 import io.github.meyllane.sfmain.commands.arguments.MasterySpeArgument;
 import io.github.meyllane.sfmain.commands.core.data_elements.ResourceSpotUpdateCommandHandler;
-import io.github.meyllane.sfmain.domain.elements.MasterySpeElement;
-import io.github.meyllane.sfmain.domain.elements.ResourceSpot;
+import io.github.meyllane.sfmain.application.models.ResourceSpot;
 import org.bukkit.entity.Player;
 
 public class MasterySpeRSUpdateCommandHandler extends ResourceSpotUpdateCommandHandler<MasterySpeElement> {

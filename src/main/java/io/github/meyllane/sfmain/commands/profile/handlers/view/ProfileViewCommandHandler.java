@@ -7,7 +7,7 @@ import io.github.meyllane.sfmain.SFMain;
 import io.github.meyllane.sfmain.commands.arguments.ProfileArgument;
 import io.github.meyllane.sfmain.commands.core.CommandHandler;
 import io.github.meyllane.sfmain.domain.menus.menus.ProfileMenu;
-import io.github.meyllane.sfmain.domain.models.Profile;
+import io.github.meyllane.sfmain.application.models.Profile;
 import io.github.meyllane.sfmain.errors.ErrorMessage;
 import io.github.meyllane.sfmain.errors.SFException;
 

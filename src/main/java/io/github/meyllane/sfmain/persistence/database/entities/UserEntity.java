@@ -1,6 +1,6 @@
 package io.github.meyllane.sfmain.persistence.database.entities;
 
-import io.github.meyllane.sfmain.domain.models.User;
+import io.github.meyllane.sfmain.application.models.User;
 import jakarta.persistence.*;
 import org.hibernate.annotations.NaturalId;
 
@@ -11,7 +11,7 @@ import java.util.*;
 public class UserEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Integer id;
 
     @NaturalId
     @Column(name = "minecraft_UUID", unique = true)
@@ -34,11 +34,11 @@ public class UserEntity {
         this.minecraftName = minecraftName;
     }
 
-    public void setId(Long id) {
+    public void setId(Integer id) {
         this.id = id;
     }
 
-    public Long getId() {
+    public Integer getId() {
         return id;
     }
 
@@ -46,16 +46,8 @@ public class UserEntity {
         return minecraftUUID;
     }
 
-    public void setMinecraftUUID(String minecraftUUID) {
-        this.minecraftUUID = minecraftUUID;
-    }
-
     public String getMinecraftName() {
         return minecraftName;
-    }
-
-    public void setMinecraftName(String minecraftName) {
-        this.minecraftName = minecraftName;
     }
 
     public ProfileEntity getActiveProfile() {
@@ -64,6 +56,14 @@ public class UserEntity {
 
     public void setActiveProfile(ProfileEntity activeProfile) {
         this.activeProfile = activeProfile;
+    }
+
+    public void setMinecraftUUID(String minecraftUUID) {
+        this.minecraftUUID = minecraftUUID;
+    }
+
+    public void setMinecraftName(String minecraftName) {
+        this.minecraftName = minecraftName;
     }
 
     public Collection<ProfileEntity> getProfiles() {
@@ -78,10 +78,5 @@ public class UserEntity {
     public void removeProfile(ProfileEntity profile) {
         profiles.removeIf(profileEntity -> profileEntity.equals(profile));
         profile.setUser(null);
-    }
-
-    public void syncFromDomain(User domain) {
-        this.minecraftUUID = domain.getMinecraftUUID();
-        this.minecraftName = domain.getMinecraftName();
     }
 }

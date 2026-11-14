@@ -1,10 +1,8 @@
 package io.github.meyllane.sfmain.commands.arguments;
 
-import dev.jorel.commandapi.arguments.Argument;
 import dev.jorel.commandapi.arguments.CustomArgument;
 import dev.jorel.commandapi.arguments.StringArgument;
 import io.github.meyllane.sfmain.SFMain;
-import io.github.meyllane.sfmain.domain.elements.MasterySpeElement;
 import io.github.meyllane.sfmain.errors.ErrorMessage;
 import io.github.meyllane.sfmain.utils.PluginMessageHandler;
 import io.github.meyllane.sfmain.utils.PluginMessageType;

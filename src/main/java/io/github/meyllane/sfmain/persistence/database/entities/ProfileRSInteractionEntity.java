@@ -1,6 +1,7 @@
 package io.github.meyllane.sfmain.persistence.database.entities;
 
-import io.github.meyllane.sfmain.domain.models.ProfileRSInteraction;
+import io.github.meyllane.sfmain.application.models.ProfileRSInteraction;
+import io.github.meyllane.sfmain.application.models.ResourceSpot;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
@@ -11,24 +12,14 @@ import java.util.Objects;
 public class ProfileRSInteractionEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    public ProfileRSInteractionEntity() {
-    }
-
-    public ProfileRSInteractionEntity(ProfileEntity profile, int resourceSpotID, int nbInteraction, LocalDateTime lastInteractionDate) {
-        this.profile = profile;
-        this.resourceSpotID = resourceSpotID;
-        this.nbInteraction = nbInteraction;
-        this.lastInteractionDate = lastInteractionDate;
-    }
+    private Integer id;
 
     @JoinColumn(name = "profile_ID")
     @ManyToOne(fetch = FetchType.LAZY)
     private ProfileEntity profile;
 
-    @Column(name = "resource_spot_ID")
-    private int resourceSpotID;
+    @ManyToOne(fetch = FetchType.LAZY)
+    private ResourceSpotEntity resourceSpotEntity;
 
     @Column(name = "nb_interaction")
     private int nbInteraction;
@@ -36,16 +27,22 @@ public class ProfileRSInteractionEntity {
     @Column(name = "last_interaction_date")
     private LocalDateTime lastInteractionDate;
 
-    public void setId(Long id) {
-        this.id = id;
+    public ProfileRSInteractionEntity() {
     }
 
-    public Long getId() {
+    public ProfileRSInteractionEntity(ProfileEntity profile, ResourceSpotEntity resourceSpotEntity, int nbInteraction, LocalDateTime lastInteractionDate) {
+        this.profile = profile;
+        this.resourceSpotEntity = resourceSpotEntity;
+        this.nbInteraction = nbInteraction;
+        this.lastInteractionDate = lastInteractionDate;
+    }
+
+    public Integer getId() {
         return id;
     }
 
-    public int getResourceSpotID() {
-        return resourceSpotID;
+    public ProfileEntity getProfile() {
+        return profile;
     }
 
     public int getNbInteraction() {
@@ -56,19 +53,31 @@ public class ProfileRSInteractionEntity {
         return lastInteractionDate;
     }
 
-    public void syncFromDomain(ProfileRSInteraction domain) {
-        this.nbInteraction = domain.getNbInteraction();
-        this.lastInteractionDate = domain.getLastInteractionDate();
+    public ResourceSpotEntity getResourceSpotEntity() {
+        return resourceSpotEntity;
+    }
+
+    public void setProfile(ProfileEntity profile) {
+        this.profile = profile;
+    }
+
+    public void setNbInteraction(int nbInteraction) {
+        this.nbInteraction = nbInteraction;
+    }
+
+    public void setLastInteractionDate(LocalDateTime lastInteractionDate) {
+        this.lastInteractionDate = lastInteractionDate;
     }
 
     @Override
-    public boolean equals(Object obj) {
-        return obj instanceof ProfileRSInteractionEntity prse
-                && Objects.equals(prse.getId(), this.id);
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) return false;
+        ProfileRSInteractionEntity that = (ProfileRSInteractionEntity) o;
+        return Objects.equals(id, that.id);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(this.id, this.resourceSpotID);
+        return Objects.hashCode(id);
     }
 }

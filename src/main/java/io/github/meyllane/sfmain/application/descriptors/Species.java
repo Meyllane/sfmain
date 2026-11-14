@@ -1,0 +1,33 @@
+package io.github.meyllane.sfmain.application.descriptors;
+
+import io.github.meyllane.sfmain.application.utils.Identifiable;
+
+import java.util.Objects;
+
+public record Species(Integer id, String name) implements Identifiable {
+    public static final String BY_NAME = "name";
+
+    @Override
+    public String toString() {
+        return "Species[" +
+                "id=" + id + ", " +
+                "name=" + name + ']';
+    }
+
+    @Override
+    public Integer getId() {
+        return id;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) return false;
+        Species species = (Species) o;
+        return Objects.equals(id, species.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(id);
+    }
+}

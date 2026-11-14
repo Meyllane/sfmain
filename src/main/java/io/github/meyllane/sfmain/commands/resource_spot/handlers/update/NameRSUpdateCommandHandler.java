@@ -6,7 +6,7 @@ import dev.jorel.commandapi.arguments.TextArgument;
 import dev.jorel.commandapi.executors.CommandArguments;
 import io.github.meyllane.sfmain.SFMain;
 import io.github.meyllane.sfmain.commands.core.data_elements.ResourceSpotUpdateCommandHandler;
-import io.github.meyllane.sfmain.domain.elements.ResourceSpot;
+import io.github.meyllane.sfmain.application.models.ResourceSpot;
 import io.github.meyllane.sfmain.errors.ErrorMessage;
 import io.github.meyllane.sfmain.errors.SFException;
 import org.bukkit.entity.Player;

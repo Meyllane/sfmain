@@ -1,7 +1,5 @@
 package io.github.meyllane.sfmain.persistence.database.entities;
 
-import io.github.meyllane.sfmain.persistence.database.converters.TraitConverter;
-import io.github.meyllane.sfmain.domain.elements.TraitElement;
 import jakarta.persistence.*;
 
 import java.util.Objects;
@@ -18,16 +16,15 @@ public class ProfileTraitEntity {
     private ProfileEntity profile;
 
     @Column(name = "trait_ID")
-    @Convert(converter = TraitConverter.class)
-    private TraitElement trait;
+    private Integer traitId;
 
     @Column(name = "trait_specialization")
     private String specialization;
 
     public ProfileTraitEntity() {}
 
-    public ProfileTraitEntity(TraitElement trait, String specialization, ProfileEntity profile) {
-        this.trait = trait;
+    public ProfileTraitEntity(Integer traitId, String specialization, ProfileEntity profile) {
+        this.traitId = traitId;
         this.specialization = specialization;
         this.profile = profile;
     }
@@ -36,8 +33,8 @@ public class ProfileTraitEntity {
         return id;
     }
 
-    public TraitElement getTrait() {
-        return trait;
+    public Integer getTraitId() {
+        return traitId;
     }
 
     public ProfileEntity getProfile() {
@@ -52,10 +49,6 @@ public class ProfileTraitEntity {
         this.id = id;
     }
 
-    public void setTrait(TraitElement trait) {
-        this.trait = trait;
-    }
-
     public void setProfile(ProfileEntity profile) {
         this.profile = profile;
     }
@@ -66,11 +59,11 @@ public class ProfileTraitEntity {
 
     @Override
     public boolean equals(Object obj) {
-        return obj.getClass() == this.getClass() && ((ProfileTraitEntity) obj).trait.equals(trait);
+        return obj.getClass() == this.getClass() && ((ProfileTraitEntity) obj).traitId.equals(traitId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, trait);
+        return Objects.hash(id, traitId);
     }
 }

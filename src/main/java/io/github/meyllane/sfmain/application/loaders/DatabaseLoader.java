@@ -32,13 +32,4 @@ public class DatabaseLoader {
 
         return new HikariDataSource(config);
     }
-
-    public static HikariDataSource getDevDataSource() {
-        HikariConfig config = new HikariConfig();
-
-        config.setDriverClassName("org.h2.Driver");
-        config.setJdbcUrl("jdbc:h2:mem:database");
-
-        return new HikariDataSource(config);
-    }
 }

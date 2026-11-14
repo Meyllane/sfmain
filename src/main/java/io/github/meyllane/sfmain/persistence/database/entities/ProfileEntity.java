@@ -1,11 +1,8 @@
 package io.github.meyllane.sfmain.persistence.database.entities;
 
-import io.github.meyllane.sfmain.domain.models.Profile;
-import io.github.meyllane.sfmain.domain.models.ProfileRSInteraction;
-import io.github.meyllane.sfmain.domain.models.ProfileTrait;
-import io.github.meyllane.sfmain.persistence.database.converters.SpeciesConverter;
-import io.github.meyllane.sfmain.domain.elements.SpeciesElement;
-import io.github.meyllane.sfmain.domain.elements.TraitElement;
+import io.github.meyllane.sfmain.application.models.Profile;
+import io.github.meyllane.sfmain.application.models.ProfileRSInteraction;
+import io.github.meyllane.sfmain.application.models.ProfileTrait;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
@@ -14,11 +11,19 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Entity
+@NamedEntityGraph(
+        name = "full-profile",
+        attributeNodes = {
+                @NamedAttributeNode("profileTraitEntities"),
+                @NamedAttributeNode("profileMasteryEntity"),
+                @NamedAttributeNode("profileRSInteractionEntities")
+        }
+)
 @Table(name = "profile")
 public class ProfileEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Integer id;
 
     @Column(name = "name")
     private String name;
@@ -30,14 +35,13 @@ public class ProfileEntity {
     private String description;
 
     @Column(name = "species_ID")
-    @Convert(converter = SpeciesConverter.class)
-    private SpeciesElement speciesElement;
+    private Integer speciesId;
 
     @OneToMany(mappedBy = ProfileTraitEntity_.PROFILE, cascade = {CascadeType.REMOVE, CascadeType.PERSIST}, orphanRemoval = true)
     private Set<ProfileTraitEntity> profileTraitEntities = new HashSet<>();
 
     @OneToOne(mappedBy = ProfileMasteryEntity_.PROFILE, cascade = {CascadeType.PERSIST, CascadeType.REMOVE}, orphanRemoval = true)
-    private ProfileMasteryEntity profileMastery;
+    private ProfileMasteryEntity profileMasteryEntity;
 
     @OneToMany(mappedBy = ProfileRSInteractionEntity_.PROFILE, cascade = {CascadeType.REMOVE, CascadeType.PERSIST}, orphanRemoval = true)
     private Set<ProfileRSInteractionEntity> profileRSInteractionEntities = new HashSet<>();
@@ -49,16 +53,16 @@ public class ProfileEntity {
     public ProfileEntity() {
     }
 
-    public ProfileEntity(String profileName, SpeciesElement species) {
+    public ProfileEntity(String profileName, Integer speciesId) {
         name = profileName;
-        speciesElement = species;
+        speciesId = speciesId;
     }
 
-    public Long getId() {
+    public Integer getId() {
         return id;
     }
 
-    public void setId(Long id) {
+    public void setId(Integer id) {
         this.id = id;
     }
 
@@ -76,8 +80,16 @@ public class ProfileEntity {
 
     public List<String> getProfileTraitsName() {
         return profileTraitEntities.stream()
-                .map(profileTraitEntity -> profileTraitEntity.getTrait().getName())
+                .map(profileTraitEntity -> profileTraitEntity.getTraitId().getName())
                 .toList();
+    }
+
+    public Integer getSpeciesId() {
+        return speciesId;
+    }
+
+    public void setSpeciesId(Integer speciesId) {
+        this.speciesId = speciesId;
     }
 
     public int getAge() {
@@ -88,16 +100,12 @@ public class ProfileEntity {
         this.age = age;
     }
 
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
     public String getDescription() {
         return description;
-    }
-
-    public SpeciesElement getSpeciesElement() {
-        return speciesElement;
-    }
-
-    public void setSpeciesElement(SpeciesElement speciesElement) {
-        this.speciesElement = speciesElement;
     }
 
     public void setUser(UserEntity user) {
@@ -108,8 +116,8 @@ public class ProfileEntity {
         return profileTraitEntities;
     }
 
-    public ProfileMasteryEntity getProfileMastery() {
-        return profileMastery;
+    public ProfileMasteryEntity getProfileMasteryEntity() {
+        return profileMasteryEntity;
     }
 
     public UserEntity getUserEntity() {
@@ -118,6 +126,14 @@ public class ProfileEntity {
 
     public Set<ProfileRSInteractionEntity> getProfileRSInteractionEntities() {
         return profileRSInteractionEntities;
+    }
+
+    public void setProfileTraitEntities(Set<ProfileTraitEntity> profileTraitEntities) {
+        this.profileTraitEntities = profileTraitEntities;
+    }
+
+    public void setProfileRSInteractionEntities(Set<ProfileRSInteractionEntity> profileRSInteractionEntities) {
+        this.profileRSInteractionEntities = profileRSInteractionEntities;
     }
 
     @Override
@@ -186,4 +202,5 @@ public class ProfileEntity {
             }
         });
     }
+
 }

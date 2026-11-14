@@ -1,0 +1,49 @@
+package io.github.meyllane.sfmain.application.registries;
+
+import io.github.meyllane.sfmain.application.utils.Identifiable;
+
+import java.util.Collection;
+import java.util.HashMap;
+
+public class Registry<T extends Identifiable> {
+    private final HashMap<Integer, T> byID = new HashMap<>();
+    private final HashMap<String, Index<?, T>> indexes = new HashMap<>();
+    private final String name;
+
+    public Registry(String name) {
+        this.name = name;
+    }
+
+    public <K> void addIndex(String key, Index<K, T> index) {
+        if (indexes.putIfAbsent(key, index) != null) {
+            throw new IllegalArgumentException("Duplicate key " + key + " in registry " + name);
+        }
+    }
+
+    public void register(T object) {
+        if (byID.putIfAbsent(object.getId(), object) != null) {
+            throw new IllegalArgumentException("Duplicate ID " + object.getId() + " in " + name);
+        }
+        indexes.values().forEach(index -> index.register(object));
+    }
+
+    public T get(Integer id) { return byID.get(id); }
+
+    @SuppressWarnings("unchecked")
+    public <K> T get(String key, K indexKey) {
+        Index<K, T> index = (Index<K, T>) indexes.get(key);
+        if (index == null) {
+            throw new IllegalArgumentException("No indexKey " + indexKey + " in " + name);
+        }
+        return index.get(indexKey);
+    }
+
+    public void remove(T object) {
+        byID.remove(object.getId());
+        indexes.values().forEach(index -> index.remove(object));
+    }
+
+    public Collection<T> values() {
+        return byID.values();
+    }
+}

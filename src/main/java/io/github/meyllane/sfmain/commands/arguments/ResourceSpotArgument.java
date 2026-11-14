@@ -2,10 +2,9 @@ package io.github.meyllane.sfmain.commands.arguments;
 
 import dev.jorel.commandapi.arguments.ArgumentSuggestions;
 import dev.jorel.commandapi.arguments.CustomArgument;
-import dev.jorel.commandapi.arguments.StringArgument;
 import dev.jorel.commandapi.arguments.TextArgument;
 import io.github.meyllane.sfmain.SFMain;
-import io.github.meyllane.sfmain.domain.elements.ResourceSpot;
+import io.github.meyllane.sfmain.application.models.ResourceSpot;
 import io.github.meyllane.sfmain.errors.ErrorMessage;
 import io.github.meyllane.sfmain.errors.SFException;
 

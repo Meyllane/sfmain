@@ -1,7 +1,5 @@
 package io.github.meyllane.sfmain.persistence.database.entities;
 
-import io.github.meyllane.sfmain.domain.elements.MasterySpeElement;
-import io.github.meyllane.sfmain.persistence.database.converters.MasterySpeConverter;
 import jakarta.persistence.*;
 
 @Entity
@@ -9,40 +7,22 @@ import jakarta.persistence.*;
 public class ProfileMasterySpeEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private Integer id;
 
-    public Long getId() {
+    public Integer getId() {
         return id;
     }
 
-    @JoinColumn(name = "profile_mastery_ID")
     @ManyToOne(fetch = FetchType.LAZY)
-    private ProfileMasteryEntity profileMastery;
+    private ProfileMasteryEntity profileMasteryEntity;
 
-    @Convert(converter = MasterySpeConverter.class)
     @Column(name = "specialization_ID")
-    private MasterySpeElement masterySpecializationElement;
+    private Integer masterySpecializationId;
 
-    public ProfileMasterySpeEntity() {
-    }
+    public ProfileMasterySpeEntity() { }
 
-    public ProfileMasterySpeEntity(MasterySpeElement masterySpecializationElement, ProfileMasteryEntity profileMastery) {
-        this.masterySpecializationElement = masterySpecializationElement;
-        this.profileMastery = profileMastery;
-    }
-
-    public MasterySpeElement getMasterySpecializationElement() {
-        return masterySpecializationElement;
-    }
-
-    @Override
-    public boolean equals(Object obj) {
-        return obj.getClass() == this.getClass() &&
-                ((ProfileMasterySpeEntity) obj).masterySpecializationElement.equals(this.masterySpecializationElement);
-    }
-
-    @Override
-    public int hashCode() {
-        return this.masterySpecializationElement.hashCode();
+    public ProfileMasterySpeEntity(Integer masterySpecializationId, ProfileMasteryEntity profileMasteryEntity) {
+        this.masterySpecializationId = masterySpecializationId;
+        this.profileMasteryEntity = profileMasteryEntity;
     }
 }

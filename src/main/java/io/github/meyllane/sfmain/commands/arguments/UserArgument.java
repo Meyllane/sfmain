@@ -4,7 +4,7 @@ import dev.jorel.commandapi.arguments.ArgumentSuggestions;
 import dev.jorel.commandapi.arguments.CustomArgument;
 import dev.jorel.commandapi.arguments.StringArgument;
 import io.github.meyllane.sfmain.SFMain;
-import io.github.meyllane.sfmain.domain.models.User;
+import io.github.meyllane.sfmain.application.models.User;
 import io.github.meyllane.sfmain.errors.SFException;
 import io.github.meyllane.sfmain.utils.PluginMessageHandler;
 import io.github.meyllane.sfmain.utils.PluginMessageType;

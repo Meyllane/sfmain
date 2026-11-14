@@ -1,26 +1,21 @@
 masteries:
   - ID: 1
     name: "Amasseur"
-
+    spe: [1]
   - ID: 2
     name: "Recycleur"
+    spe: [2]
 
   - ID: 3
     name: "Naturaliste"
+    spe: [3, 4]
 
 mastery_specializations:
   - ID: 1
-    mastery_ID: 1
-    name: "Scalpeur"
-
+    name: Scalpeur
   - ID: 2
-    mastery_ID: 1
-    name: "Cueilleur"
-
-  - ID: 3
-    mastery_ID: 1
-    name: "Chasseur"
-
-  - ID: 4
-    mastery_ID: 2
     name: "Soudeur"
+  - ID: 3
+    name: "Cueilleur"
+  - ID: 4
+    name: "Cuisinier"

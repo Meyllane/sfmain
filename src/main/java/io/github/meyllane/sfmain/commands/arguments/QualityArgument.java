@@ -3,7 +3,6 @@ package io.github.meyllane.sfmain.commands.arguments;
 import dev.jorel.commandapi.arguments.ArgumentSuggestions;
 import dev.jorel.commandapi.arguments.CustomArgument;
 import dev.jorel.commandapi.arguments.StringArgument;
-import io.github.meyllane.sfmain.domain.elements.Quality;
 
 import java.util.Arrays;
 

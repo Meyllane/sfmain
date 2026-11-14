@@ -1,7 +1,7 @@
 package io.github.meyllane.sfmain.domain.menus.displays;
 
 import com.github.stefvanschie.inventoryframework.gui.GuiItem;
-import io.github.meyllane.sfmain.domain.models.ProfileTrait;
+import io.github.meyllane.sfmain.application.models.ProfileTrait;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Material;

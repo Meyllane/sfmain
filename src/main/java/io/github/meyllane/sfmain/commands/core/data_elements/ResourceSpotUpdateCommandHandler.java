@@ -1,7 +1,7 @@
 package io.github.meyllane.sfmain.commands.core.data_elements;
 
 import io.github.meyllane.sfmain.SFMain;
-import io.github.meyllane.sfmain.domain.elements.ResourceSpot;
+import io.github.meyllane.sfmain.application.models.ResourceSpot;
 import io.github.meyllane.sfmain.utils.PluginMessageHandler;
 import io.github.meyllane.sfmain.utils.PluginMessageType;
 import org.bukkit.entity.Player;

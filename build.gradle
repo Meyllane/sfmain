@@ -88,6 +88,7 @@ flyway {
     url = "jdbc:mysql://localhost:3306/database"
     user = "root"
     password = "password"
+    flyway.cleanDisabled = false
 }
 
 def targetJavaVersion = 21

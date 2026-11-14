@@ -5,8 +5,7 @@ import dev.jorel.commandapi.arguments.MultiLiteralArgument;
 import dev.jorel.commandapi.executors.CommandArguments;
 import io.github.meyllane.sfmain.commands.arguments.CustomItemBaseArgument;
 import io.github.meyllane.sfmain.commands.core.data_elements.ResourceSpotUpdateCommandHandler;
-import io.github.meyllane.sfmain.domain.elements.CustomItemBase;
-import io.github.meyllane.sfmain.domain.elements.ResourceSpot;
+import io.github.meyllane.sfmain.application.models.ResourceSpot;
 import org.bukkit.entity.Player;
 
 public class ItemBaseRSUpdateCommandHandler extends ResourceSpotUpdateCommandHandler<CustomItemBase> {

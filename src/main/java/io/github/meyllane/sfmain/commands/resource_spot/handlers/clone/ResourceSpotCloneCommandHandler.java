@@ -8,7 +8,7 @@ import io.github.meyllane.sfmain.SFMain;
 import io.github.meyllane.sfmain.commands.arguments.ResourceSpotArgument;
 import io.github.meyllane.sfmain.commands.core.CommandHandler;
 import io.github.meyllane.sfmain.commands.resource_spot.ResourceSpotCommand;
-import io.github.meyllane.sfmain.domain.elements.ResourceSpot;
+import io.github.meyllane.sfmain.application.models.ResourceSpot;
 import io.github.meyllane.sfmain.utils.PluginMessageHandler;
 import io.github.meyllane.sfmain.utils.PluginMessageType;
 import org.bukkit.Bukkit;

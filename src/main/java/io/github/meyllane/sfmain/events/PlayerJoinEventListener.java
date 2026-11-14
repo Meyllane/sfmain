@@ -1,7 +1,7 @@
 package io.github.meyllane.sfmain.events;
 
 import io.github.meyllane.sfmain.SFMain;
-import io.github.meyllane.sfmain.domain.models.User;
+import io.github.meyllane.sfmain.application.models.User;
 import io.github.meyllane.sfmain.errors.ErrorMessage;
 import io.github.meyllane.sfmain.utils.PluginMessageHandler;
 import io.github.meyllane.sfmain.utils.PluginMessageType;
