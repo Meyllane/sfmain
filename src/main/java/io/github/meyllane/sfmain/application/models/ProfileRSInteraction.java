@@ -1,7 +1,5 @@
 package io.github.meyllane.sfmain.application.models;
 
-import io.github.meyllane.sfmain.persistence.database.entities.ProfileRSInteractionEntity;
-
 import java.time.LocalDateTime;
 
 public class ProfileRSInteraction {

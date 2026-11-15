@@ -2,32 +2,32 @@ package io.github.meyllane.sfmain.application.models;
 
 import io.github.meyllane.sfmain.application.descriptors.MasterySpecialization;
 import io.github.meyllane.sfmain.application.descriptors.Quality;
-import io.github.meyllane.sfmain.application.descriptors.custom_items.CustomItem;
+import io.github.meyllane.sfmain.application.descriptors.custom_items.CustomItemTemplate;
 import io.github.meyllane.sfmain.application.utils.Identifiable;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Location;
 import org.jspecify.annotations.Nullable;
 
-public final class ResourceSpot implements Identifiable {
+public final class ResourceSpot implements Identifiable, Cloneable {
     public static final String BY_NAME = "name";
     public static final String BY_LOCATION = "location";
 
     private Integer id;
     private String name;
     private Location location;
-    private CustomItem item;
+    private CustomItemTemplate itemTemplate;
     private int maxInteraction;
     private Quality quality;
     private MasterySpecialization masterySpecialization;
 
-    public ResourceSpot(Integer id, String name, Location location, CustomItem item, int maxInteraction,
+    public ResourceSpot(Integer id, String name, Location location, CustomItemTemplate itemTemplate, int maxInteraction,
                         Quality quality, MasterySpecialization masterySpecialization
     ) {
         this.id = id;
         this.name = name;
         this.location = location;
-        this.item = item;
+        this.itemTemplate = itemTemplate;
         this.maxInteraction = maxInteraction;
         this.quality = quality;
         this.masterySpecialization = masterySpecialization;
@@ -46,44 +46,44 @@ public final class ResourceSpot implements Identifiable {
         return name;
     }
 
-    public Location getLocation() {
-        return location;
-    }
-
-    public CustomItem getItem() {
-        return item;
-    }
-
-    public int getMaxInteraction() {
-        return maxInteraction;
-    }
-
-    public Quality getQuality() {
-        return quality;
-    }
-
-    public MasterySpecialization getMasterySpecialization() {
-        return masterySpecialization;
-    }
-
     public void setName(String name) {
         this.name = name;
+    }
+
+    public Location getLocation() {
+        return location;
     }
 
     public void setLocation(Location location) {
         this.location = location;
     }
 
-    public void setItem(CustomItem item) {
-        this.item = item;
+    public CustomItemTemplate getItemTemplate() {
+        return itemTemplate;
+    }
+
+    public void setItemTemplate(CustomItemTemplate itemTemplate) {
+        this.itemTemplate = itemTemplate;
+    }
+
+    public int getMaxInteraction() {
+        return maxInteraction;
     }
 
     public void setMaxInteraction(int maxInteraction) {
         this.maxInteraction = maxInteraction;
     }
 
+    public Quality getQuality() {
+        return quality;
+    }
+
     public void setQuality(Quality quality) {
         this.quality = quality;
+    }
+
+    public MasterySpecialization getMasterySpecialization() {
+        return masterySpecialization;
     }
 
     public void setMasterySpecialization(MasterySpecialization masterySpecialization) {
@@ -91,13 +91,13 @@ public final class ResourceSpot implements Identifiable {
     }
 
     public boolean isSetup() {
-        return this.item != null && this.maxInteraction > 0 && this.quality != null;
+        return this.itemTemplate != null && this.maxInteraction > 0 && this.quality != null;
     }
 
-    public int getInteractionScore(@Nullable CustomItem customItem, Profile profile) {
+    public int getInteractionScore(@Nullable CustomItemTemplate customItemTemplate, Profile profile) {
         if (this.masterySpeElement == null) return this.quality.getValue();
 
-        if (!(customItem instanceof CustomTool tool)) return this.quality.getValue();
+        if (!(customItemTemplate instanceof CustomTool tool)) return this.quality.getValue();
 
         if (!tool.getMasterySpeElement().equals(this.masterySpeElement)
                 || !profile.getProfileMastery().getMasterySpecializations().contains(tool.getMasterySpeElement())
@@ -176,5 +176,15 @@ public final class ResourceSpot implements Identifiable {
                 .appendNewline()
                 .append(spe)
                 .build();
+    }
+
+    @Override
+    public ResourceSpot clone() {
+        ResourceSpot c = new ResourceSpot(this.name, this.location);
+        c.itemTemplate = this.itemTemplate;
+        c.masterySpecialization = this.masterySpecialization;
+        c.quality = this.quality;
+        c.maxInteraction = this.maxInteraction;
+        return c;
     }
 }

@@ -2,9 +2,7 @@ package io.github.meyllane.sfmain.application.descriptors;
 
 import io.github.meyllane.sfmain.application.utils.Identifiable;
 
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
 public final class Mastery implements Identifiable {

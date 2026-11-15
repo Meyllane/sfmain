@@ -1,10 +1,11 @@
 package io.github.meyllane.sfmain.persistence.database.entities;
 
-import io.github.meyllane.sfmain.application.models.User;
 import jakarta.persistence.*;
 import org.hibernate.annotations.NaturalId;
 
-import java.util.*;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "plugin_user")

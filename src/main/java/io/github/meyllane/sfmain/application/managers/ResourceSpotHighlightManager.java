@@ -12,9 +12,9 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDe
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
 import io.github.meyllane.sfmain.SFMain;
-import io.github.meyllane.sfmain.application.models.ResourceSpot;
 import io.github.meyllane.sfmain.application.models.Profile;
 import io.github.meyllane.sfmain.application.models.ProfileRSInteraction;
+import io.github.meyllane.sfmain.application.models.ResourceSpot;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;

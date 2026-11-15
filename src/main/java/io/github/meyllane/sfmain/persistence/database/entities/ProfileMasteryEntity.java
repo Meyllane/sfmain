@@ -1,10 +1,9 @@
 package io.github.meyllane.sfmain.persistence.database.entities;
 
-import io.github.meyllane.sfmain.application.descriptors.Mastery;
-import io.github.meyllane.sfmain.application.models.ProfileMastery;
 import jakarta.persistence.*;
 
-import java.util.*;
+import java.util.Objects;
+import java.util.Set;
 
 @Entity
 @Table(name = "profile_mastery")

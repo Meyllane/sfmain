@@ -1,7 +1,6 @@
 package io.github.meyllane.sfmain.application.descriptors;
 
 import io.github.meyllane.sfmain.application.utils.Identifiable;
-import jakarta.persistence.Id;
 
 import java.util.Objects;
 

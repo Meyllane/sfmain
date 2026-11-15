@@ -2,7 +2,6 @@ package io.github.meyllane.sfmain.application.models;
 
 import io.github.meyllane.sfmain.application.descriptors.Trait;
 import io.github.meyllane.sfmain.application.utils.Identifiable;
-import io.github.meyllane.sfmain.persistence.database.entities.ProfileTraitEntity;
 
 public class ProfileTrait implements Identifiable {
     private Integer id;

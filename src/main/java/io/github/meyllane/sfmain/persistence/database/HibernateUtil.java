@@ -5,15 +5,10 @@ import io.github.classgraph.ClassGraph;
 import io.github.classgraph.ClassInfo;
 import io.github.classgraph.ScanResult;
 import jakarta.persistence.Entity;
+import org.hibernate.SessionFactory;
 import org.hibernate.boot.MetadataSources;
 import org.hibernate.boot.registry.StandardServiceRegistry;
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
-
-import java.util.HashMap;
-import java.util.Map;
-
-import org.hibernate.SessionFactory;
-
 import org.hibernate.cfg.AvailableSettings;
 
 public class HibernateUtil {

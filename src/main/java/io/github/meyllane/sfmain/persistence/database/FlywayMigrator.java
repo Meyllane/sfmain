@@ -6,8 +6,6 @@ import org.flywaydb.core.Flyway;
 
 import java.util.logging.Level;
 
-import static io.github.meyllane.sfmain.SFMain.dbManager;
-
 public class FlywayMigrator {
     private static final SFMain plugin = SFMain.getPlugin(SFMain.class);
     public static void migrate(HikariDataSource dataSource) {

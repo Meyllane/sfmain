@@ -6,7 +6,7 @@ import org.bukkit.Material;
 import java.util.ArrayList;
 import java.util.List;
 
-public final class CustomItem implements Identifiable {
+public final class CustomItemTemplate implements Identifiable {
     public static final String BY_SHORT_NAME = "shortName";
 
     private final Integer id;
@@ -15,10 +15,10 @@ public final class CustomItem implements Identifiable {
     private final String description;
     private final Material material;
     private final String texture;
-    private final List<ItemComponent> components = new ArrayList<>();
+    private final List<ItemComponentTemplate> components = new ArrayList<>();
 
-    public CustomItem(Integer id, String shortName, String fullName, String description,
-                      Material material, String texture) {
+    public CustomItemTemplate(Integer id, String shortName, String fullName, String description,
+                              Material material, String texture) {
         this.id = id;
         this.shortName = shortName;
         this.fullName = fullName;
@@ -51,7 +51,7 @@ public final class CustomItem implements Identifiable {
         return texture;
     }
 
-    public List<ItemComponent> getComponents() {
+    public List<ItemComponentTemplate> getComponents() {
         return components;
     }
 }

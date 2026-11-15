@@ -1,4 +1,4 @@
-package io.github.meyllane.sfmain.commands.profile;
+package io.github.meyllane.sfmain.commands;
 
 
 import dev.jorel.commandapi.CommandAPICommand;
@@ -12,6 +12,7 @@ import io.github.meyllane.sfmain.application.descriptors.Trait;
 import io.github.meyllane.sfmain.application.models.Profile;
 import io.github.meyllane.sfmain.application.models.ProfileMastery;
 import io.github.meyllane.sfmain.application.models.ProfileTrait;
+import io.github.meyllane.sfmain.application.models.User;
 import io.github.meyllane.sfmain.application.registries.GlobalRegistry;
 import io.github.meyllane.sfmain.errors.ErrorMessage;
 import io.github.meyllane.sfmain.errors.SFException;
@@ -25,11 +26,11 @@ import org.jspecify.annotations.NonNull;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-public class ProfileCommand {
+public final class ProfileCommand {
     private final GlobalRegistry globalRegistry;
     private final Repository<ProfileEntity, Profile> repository;
     private final BukkitScheduler scheduler;
@@ -40,14 +41,14 @@ public class ProfileCommand {
         this.scheduler = scheduler;
     }
 
-    public <T> CommandAPICommand registerCommand(
+    public CommandAPICommand registerCommand(
             String label,
             List<Argument<?>> arguments,
             String permission,
             Function<CommandArguments, Profile> parser,
-            BiConsumer<Repository<ProfileEntity, Profile>, Profile> repositoryConsumer
+            Consumer<Profile> repositoryConsumer
     ) {
-        return new CommandAPICommand("label")
+        return new CommandAPICommand(label)
                 .withArguments(arguments)
                 .withPermission(permission)
                 .executesPlayer((player, args) -> {
@@ -55,10 +56,10 @@ public class ProfileCommand {
                         Profile profile = parser.apply(args);
 
                         scheduler.runTaskAsynchronously(SFMain.getPlugin(SFMain.class), () -> {
-                            repositoryConsumer.accept(repository, profile);
+                            repositoryConsumer.accept(profile);
                             scheduler.runTask(SFMain.getPlugin(SFMain.class), () -> {
                                 player.sendMessage(PluginMessageHandler.buildPluginMessageComponent(
-                                        "L'opération sur le Profile a bien été exécuté.",
+                                        "L'opération a bien été exécuté.",
                                         PluginMessageType.SUCCESS
                                 ));
                             });
@@ -83,6 +84,7 @@ public class ProfileCommand {
         subs.add(getCreateCommand());
         subs.add(getUpdateCommands());
         subs.add(getDeleteCommand());
+        subs.addAll(getLinkCommand());
 
         new CommandAPICommand("profile")
                 .withSubcommands(subs.toArray(CommandAPICommand[]::new))
@@ -113,8 +115,8 @@ public class ProfileCommand {
 
                     return new Profile(profileName, species);
                 },
-                (repo, profile) -> {
-                    Profile finalProfile = repo.create(profile);
+                (profile) -> {
+                    Profile finalProfile = repository.create(profile);
 
                     globalRegistry.get(Profile.class).register(finalProfile);
                 }
@@ -127,11 +129,66 @@ public class ProfileCommand {
                 List.of(profileArgument("profileName")),
                 "sfmain.profile.delete",
                 this::getProfile,
-                (repo, profile) -> {
-                    repo.delete(profile);
+                (profile) -> {
+                    repository.delete(profile);
                     globalRegistry.get(Profile.class).remove(profile);
                 }
         );
+    }
+
+    private List<CommandAPICommand> getLinkCommand() {
+        List<CommandAPICommand> commands = new ArrayList<>();
+        commands.add(registerCommand(
+                "link",
+                List.of(profileArgument("profileName"), userArgument("userName")),
+                "sfmain.profile.link",
+                (args) -> {
+                    Profile profile = getProfile(args);
+                    User user = globalRegistry.get(User.class).get(
+                            User.BY_MINECRAFT_NAME,
+                            args.getByClassOrDefault("userName", String.class, "")
+                    );
+
+                    if (user == null)
+                        throw new SFException(ErrorMessage.get("user.unknown"));
+
+                    if (profile.getUser() == user)
+                        throw new SFException(ErrorMessage.get("user.duplicate_profile"));
+
+                    profile.setUser(user);
+                    user.addProfile(profile);
+
+                    return profile;
+                },
+                repository::update
+        ));
+
+        commands.add(registerCommand(
+                "unlink",
+                List.of(profileArgument("profileName"), userArgument("userName")),
+                "sfmain.profile.unlink",
+                (args) -> {
+                    Profile profile = getProfile(args);
+                    User user = globalRegistry.get(User.class).get(
+                            User.BY_MINECRAFT_NAME,
+                            args.getByClassOrDefault("userName", String.class, "")
+                    );
+
+                    if (user == null)
+                        throw new SFException(ErrorMessage.get("user.unknown"));
+
+                    if (profile.getUser() != user)
+                        throw new SFException(ErrorMessage.get("user.missing_profile"));
+
+                    profile.setUser(null);
+                    user.removeProfile(profile);
+
+                    return profile;
+                },
+                repository::update
+        ));
+
+        return commands;
     }
 
     private CommandAPICommand getUpdateCommands() {
@@ -152,7 +209,7 @@ public class ProfileCommand {
                     profile.setAge(age);
                     return profile;
                 },
-                Repository::update
+                repository::update
         ));
 
         subs.add(registerCommand(
@@ -174,7 +231,7 @@ public class ProfileCommand {
                     globalRegistry.get(Profile.class).register(profile);
                     return profile;
                 },
-                Repository::update
+                repository::update
         ));
 
         subs.add(registerCommand(
@@ -195,7 +252,7 @@ public class ProfileCommand {
                     profile.setSpecies(species);
                     return profile;
                 },
-                Repository::update
+                repository::update
         ));
 
         subs.add(registerCommand(
@@ -219,7 +276,7 @@ public class ProfileCommand {
 
                     return profile;
                 },
-                Repository::update
+                repository::update
         ));
 
         subs.add(new CommandAPICommand("trait")
@@ -244,7 +301,7 @@ public class ProfileCommand {
                             profile.setProfileTraits(profileTraits);
                             return profile;
                         },
-                        Repository::update
+                        repository::update
                 ))
                 .withSubcommand(registerCommand(
                         "add",
@@ -272,7 +329,7 @@ public class ProfileCommand {
                             profile.addProfileTrait(new ProfileTrait(targetedTrait, specialization));
                             return profile;
                         },
-                        Repository::update
+                        repository::update
                 ))
         );
 
@@ -302,7 +359,7 @@ public class ProfileCommand {
 
                             return profile;
                         },
-                        Repository::update
+                        repository::update
                 ))
                 .withSubcommand(registerCommand(
                         "remove",
@@ -326,7 +383,7 @@ public class ProfileCommand {
 
                             return profile;
                         },
-                        Repository::update
+                        repository::update
                 ))
         );
 
@@ -415,12 +472,21 @@ public class ProfileCommand {
         return argument;
     }
 
-    private <T> Argument<String> profileArgument(String nodeName) {
+    private Argument<String> profileArgument(String nodeName) {
         return new StringArgument(nodeName)
                 .replaceSuggestions(ArgumentSuggestions.strings(info ->
                         globalRegistry.get(Profile.class).values().stream()
                                 .map(Profile::getName)
                                 .toArray(String[]::new)
                 ));
+    }
+
+    private Argument<String> userArgument(String nodeName) {
+        return new StringArgument(nodeName)
+                .replaceSuggestions(ArgumentSuggestions.strings(info ->
+                        globalRegistry.get(User.class).values().stream()
+                                .map(User::getMinecraftName)
+                                .toArray(String[]::new)
+                        ));
     }
 }

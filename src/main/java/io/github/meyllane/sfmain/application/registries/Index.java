@@ -1,10 +1,10 @@
 package io.github.meyllane.sfmain.application.registries;
 
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
-public class Index<K, T> {
-    private final HashMap<K, T> map = new HashMap<>();
+public final class Index<K, T> {
+    private final ConcurrentHashMap<K, T> map = new ConcurrentHashMap<>();
     private final Function<T, K> extractor;
 
     public Index(Function<T, K> extractor) {

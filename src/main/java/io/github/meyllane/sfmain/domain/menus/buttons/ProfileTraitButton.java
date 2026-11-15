@@ -1,9 +1,9 @@
 package io.github.meyllane.sfmain.domain.menus.buttons;
 
 import com.github.stefvanschie.inventoryframework.gui.GuiItem;
+import io.github.meyllane.sfmain.application.models.Profile;
 import io.github.meyllane.sfmain.domain.menus.menus.ProfileMenu;
 import io.github.meyllane.sfmain.domain.menus.menus.ProfileTraitMenu;
-import io.github.meyllane.sfmain.application.models.Profile;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.CustomModelData;
 import net.kyori.adventure.text.Component;

@@ -5,11 +5,10 @@ import dev.jorel.commandapi.arguments.LiteralArgument;
 import dev.jorel.commandapi.arguments.MultiLiteralArgument;
 import dev.jorel.commandapi.executors.CommandArguments;
 import io.github.meyllane.sfmain.SFMain;
-import io.github.meyllane.sfmain.commands.core.CommandHandler;
-
-import io.github.meyllane.sfmain.application.models.ResourceSpot;
 import io.github.meyllane.sfmain.application.models.Profile;
 import io.github.meyllane.sfmain.application.models.ProfileRSInteraction;
+import io.github.meyllane.sfmain.application.models.ResourceSpot;
+import io.github.meyllane.sfmain.commands.core.CommandHandler;
 import io.github.meyllane.sfmain.errors.ErrorMessage;
 import io.github.meyllane.sfmain.errors.SFException;
 import io.github.meyllane.sfmain.utils.PluginMessageHandler;

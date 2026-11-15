@@ -2,28 +2,28 @@ package io.github.meyllane.sfmain;
 
 import com.zaxxer.hikari.HikariDataSource;
 import io.github.meyllane.sfmain.application.descriptors.*;
-import io.github.meyllane.sfmain.application.descriptors.custom_items.CustomItem;
+import io.github.meyllane.sfmain.application.descriptors.custom_items.CustomItemTemplate;
+import io.github.meyllane.sfmain.application.loaders.DatabaseLoader;
 import io.github.meyllane.sfmain.application.loaders.support.LoaderSupport;
 import io.github.meyllane.sfmain.application.managers.ResourceSpotHighlightManager;
 import io.github.meyllane.sfmain.application.mapper.ProfileMapper;
 import io.github.meyllane.sfmain.application.mapper.ResourceSpotMapper;
 import io.github.meyllane.sfmain.application.mapper.UserMapper;
 import io.github.meyllane.sfmain.application.models.Profile;
+import io.github.meyllane.sfmain.application.models.ResourceSpot;
 import io.github.meyllane.sfmain.application.models.User;
 import io.github.meyllane.sfmain.application.registries.GlobalRegistry;
 import io.github.meyllane.sfmain.application.registries.Index;
 import io.github.meyllane.sfmain.application.registries.Registry;
 import io.github.meyllane.sfmain.application.utils.Identifiable;
+import io.github.meyllane.sfmain.commands.ProfileCommand;
 import io.github.meyllane.sfmain.commands.custom_item.CustomItemCommand;
-import io.github.meyllane.sfmain.commands.profile.ProfileCommand;
 import io.github.meyllane.sfmain.commands.resource_spot.ResourceSpotCommand;
 import io.github.meyllane.sfmain.commands.user.UserCommand;
-import io.github.meyllane.sfmain.application.models.ResourceSpot;
 import io.github.meyllane.sfmain.events.PlayerInteractRSEventListener;
-import io.github.meyllane.sfmain.persistence.database.HibernateUtil;
 import io.github.meyllane.sfmain.events.PlayerJoinEventListener;
-import io.github.meyllane.sfmain.application.loaders.DatabaseLoader;
 import io.github.meyllane.sfmain.persistence.database.FlywayMigrator;
+import io.github.meyllane.sfmain.persistence.database.HibernateUtil;
 import io.github.meyllane.sfmain.persistence.database.entities.ProfileEntity;
 import io.github.meyllane.sfmain.persistence.database.entities.ResourceSpotEntity;
 import io.github.meyllane.sfmain.persistence.database.entities.UserEntity;
@@ -199,14 +199,14 @@ public final class SFMain extends JavaPlugin {
     }
 
     private void loadYamlFiles() {
-        yamlMap.put(CustomItem.class, getConfigFile("items.yml"));
+        yamlMap.put(CustomItemTemplate.class, getConfigFile("items.yml"));
         yamlMap.put(Mastery.class, getConfigFile("masteries.yml"));
         yamlMap.put(Quality.class, getConfigFile("qualities.yml"));
         yamlMap.put(Species.class, getConfigFile("species.yml"));
         yamlMap.put(Trait.class, getConfigFile("traits.yml"));
     }
 
-    private <T> Registry<T> registryOf(String name, Consumer<Registry<T>> consumer) {
+    private <T extends Identifiable> Registry<T> registryOf(String name, Consumer<Registry<T>> consumer) {
         Registry<T> registry = new Registry<>(name);
         consumer.accept(registry);
         return registry;
@@ -214,9 +214,9 @@ public final class SFMain extends JavaPlugin {
 
     private void initGlobalRegistry() {
         globalRegistry.register(
-                CustomItem.class,
+                CustomItemTemplate.class,
                 registryOf("customItem", r -> {
-                    r.addIndex(CustomItem.BY_SHORT_NAME, new Index<>(CustomItem::getShortName));
+                    r.addIndex(CustomItemTemplate.BY_SHORT_NAME, new Index<>(CustomItemTemplate::getShortName));
                 }));
 
         globalRegistry.register(

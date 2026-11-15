@@ -1,7 +1,5 @@
 package io.github.meyllane.sfmain.persistence.database.entities;
 
-import io.github.meyllane.sfmain.application.models.ProfileRSInteraction;
-import io.github.meyllane.sfmain.application.models.ResourceSpot;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;

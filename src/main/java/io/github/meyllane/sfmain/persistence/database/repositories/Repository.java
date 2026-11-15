@@ -10,7 +10,6 @@ import org.hibernate.exception.ConstraintViolationException;
 import org.hibernate.graph.GraphSemantic;
 import org.hibernate.query.SelectionQuery;
 
-import java.lang.reflect.InvocationTargetException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;

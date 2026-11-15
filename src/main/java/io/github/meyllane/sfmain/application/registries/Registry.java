@@ -3,11 +3,11 @@ package io.github.meyllane.sfmain.application.registries;
 import io.github.meyllane.sfmain.application.utils.Identifiable;
 
 import java.util.Collection;
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
-public class Registry<T extends Identifiable> {
-    private final HashMap<Integer, T> byID = new HashMap<>();
-    private final HashMap<String, Index<?, T>> indexes = new HashMap<>();
+public final class Registry<T extends Identifiable> {
+    private final ConcurrentHashMap<Integer, T> byID = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, Index<?, T>> indexes = new ConcurrentHashMap<>();
     private final String name;
 
     public Registry(String name) {

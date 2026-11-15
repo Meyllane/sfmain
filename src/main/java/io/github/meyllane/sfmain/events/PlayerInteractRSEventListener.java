@@ -1,9 +1,9 @@
 package io.github.meyllane.sfmain.events;
 
 import io.github.meyllane.sfmain.SFMain;
-import io.github.meyllane.sfmain.application.models.ResourceSpot;
 import io.github.meyllane.sfmain.application.models.Profile;
 import io.github.meyllane.sfmain.application.models.ProfileRSInteraction;
+import io.github.meyllane.sfmain.application.models.ResourceSpot;
 import io.github.meyllane.sfmain.errors.ErrorMessage;
 import io.github.meyllane.sfmain.errors.SFException;
 import io.github.meyllane.sfmain.utils.PluginMessageHandler;

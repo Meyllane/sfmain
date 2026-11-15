@@ -8,7 +8,6 @@ import io.github.meyllane.sfmain.persistence.database.entities.ProfileEntity;
 import io.github.meyllane.sfmain.persistence.database.entities.UserEntity;
 
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
 public class User implements Identifiable {

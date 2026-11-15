@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 import org.bukkit.Location;
 
 import java.util.Set;
-import java.util.UUID;
 
 @Entity
 @Table(name = "resource_spot")
@@ -29,7 +28,7 @@ public class ResourceSpotEntity {
     private String worldUUID;
 
     @Column(name = "custom_item_id")
-    private Integer customItemId;
+    private Integer customItemTemplateId;
 
     @Column(name = "quality_ID")
     private Integer qualityId;
@@ -52,7 +51,7 @@ public class ResourceSpotEntity {
         this.yCoord = yCoord;
         this.zCoord = zCoord;
         this.worldUUID = worldUUID;
-        this.customItemId = customItemId;
+        this.customItemTemplateId = customItemId;
         this.qualityId = qualityId;
         this.maxInteraction = maxInteraction;
         this.masterySpecializationId = masterySpecializationId;
@@ -82,8 +81,8 @@ public class ResourceSpotEntity {
         return worldUUID;
     }
 
-    public Integer getCustomItemId() {
-        return customItemId;
+    public Integer getCustomItemTemplateId() {
+        return customItemTemplateId;
     }
 
     public Integer getMaxInteraction() {
@@ -109,8 +108,8 @@ public class ResourceSpotEntity {
         this.zCoord = location.getBlockZ();
     }
 
-    public void setCustomItemId(Integer customItemId) {
-        this.customItemId = customItemId;
+    public void setCustomItemTemplateId(Integer customItemTemplateId) {
+        this.customItemTemplateId = customItemTemplateId;
     }
 
     public void setMaxInteraction(Integer maxInteraction) {

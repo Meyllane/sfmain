@@ -4,10 +4,10 @@ import com.github.stefvanschie.inventoryframework.gui.type.ChestGui;
 import com.github.stefvanschie.inventoryframework.gui.type.util.Gui;
 import com.github.stefvanschie.inventoryframework.pane.StaticPane;
 import com.github.stefvanschie.inventoryframework.pane.util.Slot;
+import io.github.meyllane.sfmain.application.models.Profile;
 import io.github.meyllane.sfmain.domain.menus.buttons.ProfileTraitButton;
 import io.github.meyllane.sfmain.domain.menus.displays.ProfileDisplay;
 import io.github.meyllane.sfmain.domain.menus.displays.ProfileMasteryDisplay;
-import io.github.meyllane.sfmain.application.models.Profile;
 import org.bukkit.entity.Player;
 
 public class ProfileMenu {

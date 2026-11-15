@@ -6,13 +6,12 @@ import io.github.meyllane.sfmain.application.descriptors.Species;
 import io.github.meyllane.sfmain.application.descriptors.Trait;
 import io.github.meyllane.sfmain.application.models.*;
 import io.github.meyllane.sfmain.application.registries.GlobalRegistry;
-import io.github.meyllane.sfmain.application.registries.Registry;
 import io.github.meyllane.sfmain.errors.ErrorMessage;
 import io.github.meyllane.sfmain.persistence.database.entities.*;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.criteria.CriteriaBuilder;
 
-import java.util.*;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 

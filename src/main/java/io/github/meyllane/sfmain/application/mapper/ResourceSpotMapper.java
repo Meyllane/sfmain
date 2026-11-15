@@ -2,7 +2,7 @@ package io.github.meyllane.sfmain.application.mapper;
 
 import io.github.meyllane.sfmain.application.descriptors.MasterySpecialization;
 import io.github.meyllane.sfmain.application.descriptors.Quality;
-import io.github.meyllane.sfmain.application.descriptors.custom_items.CustomItem;
+import io.github.meyllane.sfmain.application.descriptors.custom_items.CustomItemTemplate;
 import io.github.meyllane.sfmain.application.models.ResourceSpot;
 import io.github.meyllane.sfmain.application.registries.GlobalRegistry;
 import io.github.meyllane.sfmain.persistence.database.entities.ResourceSpotEntity;
@@ -33,7 +33,7 @@ public class ResourceSpotMapper implements Mapper<ResourceSpotEntity, ResourceSp
                 entity.getId(),
                 entity.getName(),
                 location,
-                globalRegistry.get(CustomItem.class).get(entity.getCustomItemId()),
+                globalRegistry.get(CustomItemTemplate.class).get(entity.getCustomItemTemplateId()),
                 entity.getMaxInteraction(),
                 globalRegistry.get(Quality.class).get(entity.getQualityId()),
                 globalRegistry.get(MasterySpecialization.class).get(entity.getMasterySpecializationId())
@@ -43,7 +43,7 @@ public class ResourceSpotMapper implements Mapper<ResourceSpotEntity, ResourceSp
     public void updateEntity(EntityManager em, ResourceSpotEntity entity, ResourceSpot model) {
         entity.setName(model.getName());
         entity.setLocation(model.getLocation());
-        entity.setCustomItemId(model.getItem().getId());
+        entity.setCustomItemTemplateId(model.getItemTemplate().getId());
         entity.setMaxInteraction(model.getMaxInteraction());
         entity.setQualityId(model.getQuality().id());
         entity.setMasterySpecializationId(model.getMasterySpecialization().id());
