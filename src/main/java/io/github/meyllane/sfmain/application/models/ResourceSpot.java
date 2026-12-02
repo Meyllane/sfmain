@@ -2,16 +2,26 @@ package io.github.meyllane.sfmain.application.models;
 
 import io.github.meyllane.sfmain.application.descriptors.MasterySpecialization;
 import io.github.meyllane.sfmain.application.descriptors.Quality;
-import io.github.meyllane.sfmain.application.descriptors.custom_items.CustomItemTemplate;
+import io.github.meyllane.sfmain.application.descriptors.custom_items.templates.CustomItemTemplate;
 import io.github.meyllane.sfmain.application.utils.Identifiable;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Location;
+import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 
 public final class ResourceSpot implements Identifiable, Cloneable {
     public static final String BY_NAME = "name";
     public static final String BY_LOCATION = "location";
+
+    private final String INFO_COLOR = "#8F8F8F";
+    private final String INCOMPLETE_STATUS_COLOR = "#D45353";
+    private final String COMPLETE_STATUS_COLOR = "#55D453";
 
     private Integer id;
     private String name;
@@ -95,7 +105,7 @@ public final class ResourceSpot implements Identifiable, Cloneable {
     }
 
     public int getInteractionScore(@Nullable CustomItemTemplate customItemTemplate, Profile profile) {
-        if (this.masterySpeElement == null) return this.quality.getValue();
+        if (this.masterySpecialization == null) return this.quality.value();
 
         if (!(customItemTemplate instanceof CustomTool tool)) return this.quality.getValue();
 
@@ -106,76 +116,82 @@ public final class ResourceSpot implements Identifiable, Cloneable {
         return this.quality.getValue() + tool.quality.getValue() + profile.getProfileMastery().getLevel();
     }
 
+    private Component getLocationComponent() {
+        return Component.text(this.location.getBlockX() + "/" + this.location.getBlockY() + "/" + this.location.getBlockZ())
+                .color(TextColor.fromHexString(INFO_COLOR));
+    }
+
     public Component getViewComponent() {
-        final String INFO_COLOR = "#8F8F8F";
-        final String INCOMPLETE_STATUS_COLOR = "#D45353";
-        final String COMPLETE_STATUS_COLOR = "#55D453";
+        List<Component> comps = new ArrayList<>();
 
-        Component header = Component.text("=== Information " + this.name + " ===").color(TextColor.fromHexString("#7BABDB"));
+        comps.add(Component.text("=== Information " + this.name + " ===").color(TextColor.fromHexString("#7BABDB")));
+        comps.add(Component.text("|| ID: ").append(Component.text(this.id).color(TextColor.fromHexString(INFO_COLOR))));
+        comps.add(getStatusComponent());
 
-        Component ID = Component.text("|| ID: ").append(Component.text(this.id).color(TextColor.fromHexString(INFO_COLOR)));
+        comps.add(Component.text("|| Coords: ").append(getLocationComponent()));
+        comps.add(getCustomItemTemplateComponent());
+        comps.add(getMaxInterComponent());
+        comps.add(getQualityComponent());
+        comps.add(getSpeComponent());
 
-        Component status;
+        TextComponent.Builder viewBuilder = Component.text();
 
-        if (this.quality == null || this.itemBase == null || this.maxInteraction == 0) {
-            status = Component.text("Incomplet").color(TextColor.fromHexString(INCOMPLETE_STATUS_COLOR));
-        } else {
-            status = Component.text("Complet").color(TextColor.fromHexString(COMPLETE_STATUS_COLOR));
+        for (Component c : comps) {
+            viewBuilder.append(c);
         }
 
-        Component spotStatus = Component.text("|| Etat: ").append(status);
+        return viewBuilder.build();
+    }
 
-        Component location = Component.text("|| Coords: ")
-                .append(
-                        Component.text(this.location.getBlockX() + "/" + this.location.getBlockY() + "/" + this.location.getBlockZ())
-                                .color(TextColor.fromHexString(INFO_COLOR))
-                );
-
-        Component item = Component.text("|| Item: ");
-        if (this.itemBase == null) {
-            item = item.append(Component.text("Aucun").color(TextColor.fromHexString(INCOMPLETE_STATUS_COLOR)));
+    private @NonNull Component getSpeComponent() {
+        Component spe = Component.text("|| Spécialisation: ");
+        if (this.masterySpecialization == null) {
+            spe = spe.append(Component.text("Aucune").color(TextColor.fromHexString(INFO_COLOR)));
         } else {
-            item = item.append(Component.text(this.itemBase.name).color(TextColor.fromHexString(INFO_COLOR)));
+            spe = spe.append(Component.text(this.masterySpecialization.name()).color(TextColor.fromHexString(INFO_COLOR)));
         }
+        return spe;
+    }
 
+    private @NonNull Component getQualityComponent() {
+        Component quality = Component.text("|| Qualité: ");
+        if (this.quality == null) {
+            quality = quality.append(Component.text("Aucune").color(TextColor.fromHexString(INCOMPLETE_STATUS_COLOR)));
+        } else {
+            quality = quality.append(Component.text(this.quality.name()).color(TextColor.fromHexString(INFO_COLOR)));
+        }
+        return quality;
+    }
+
+    private @NonNull Component getMaxInterComponent() {
         Component maxInter = Component.text("|| Max interaction: ");
         if (this.maxInteraction == 0) {
             maxInter = maxInter.append(Component.text(0).color(TextColor.fromHexString(INCOMPLETE_STATUS_COLOR)));
         } else {
             maxInter = maxInter.append(Component.text(this.maxInteraction).color(TextColor.fromHexString(INFO_COLOR)));
         }
+        return maxInter;
+    }
 
-        Component quality = Component.text("|| Qualité: ");
-        if (this.quality == null) {
-            quality = quality.append(Component.text("Aucune").color(TextColor.fromHexString(INCOMPLETE_STATUS_COLOR)));
+    private @NonNull Component getCustomItemTemplateComponent() {
+        Component item = Component.text("|| Item: ");
+        if (this.itemTemplate == null) {
+            item = item.append(Component.text("Aucun").color(TextColor.fromHexString(INCOMPLETE_STATUS_COLOR)));
         } else {
-            quality = quality.append(Component.text(this.quality.getName()).color(TextColor.fromHexString(INFO_COLOR)));
+            item = item.append(Component.text(this.itemTemplate.getFullName()).color(TextColor.fromHexString(INFO_COLOR)));
         }
+        return item;
+    }
 
-        Component spe = Component.text("|| Spécialisation: ");
-        if (this.masterySpeElement == null) {
-            spe = spe.append(Component.text("Aucune").color(TextColor.fromHexString(INFO_COLOR)));
+    private @NonNull Component getStatusComponent() {
+        Component status;
+
+        if (!this.isSetup()) {
+            status = Component.text("Incomplet").color(TextColor.fromHexString(INCOMPLETE_STATUS_COLOR));
         } else {
-            spe = spe.append(Component.text(this.masterySpeElement.name).color(TextColor.fromHexString(INFO_COLOR)));
+            status = Component.text("Complet").color(TextColor.fromHexString(COMPLETE_STATUS_COLOR));
         }
-
-        return Component.text()
-                .append(header)
-                .appendNewline()
-                .append(ID)
-                .appendNewline()
-                .append(spotStatus)
-                .appendNewline()
-                .append(location)
-                .appendNewline()
-                .append(item)
-                .appendNewline()
-                .append(maxInter)
-                .appendNewline()
-                .append(quality)
-                .appendNewline()
-                .append(spe)
-                .build();
+        return Component.text("|| Etat: ").append(status);
     }
 
     @Override
@@ -186,5 +202,17 @@ public final class ResourceSpot implements Identifiable, Cloneable {
         c.quality = this.quality;
         c.maxInteraction = this.maxInteraction;
         return c;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) return false;
+        ResourceSpot that = (ResourceSpot) o;
+        return Objects.equals(id, that.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(id);
     }
 }

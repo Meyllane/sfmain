@@ -49,7 +49,7 @@ public class ResourceSpotHighlightManager {
             Location spotLocation = spot.getLocation();
 
             ProfileRSInteraction prs = profile.getProfileRSInteractions().stream()
-                    .filter(profileRSInteraction -> profileRSInteraction.getResourceSpotID() == spot.getId())
+                    .filter(profileRSInteraction -> Objects.equals(profileRSInteraction.getResourceSpot().getId(), spot.getId()))
                     .findFirst()
                     .orElseThrow(() -> new IllegalStateException("No matching ProfileRSInteraction when trying to spawnSpotHighlights"));
 

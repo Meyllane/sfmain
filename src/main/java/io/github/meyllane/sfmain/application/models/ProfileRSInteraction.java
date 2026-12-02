@@ -1,6 +1,7 @@
 package io.github.meyllane.sfmain.application.models;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 public class ProfileRSInteraction {
     private final ResourceSpot resourceSpot;
@@ -38,13 +39,14 @@ public class ProfileRSInteraction {
     }
 
     @Override
-    public boolean equals(Object obj) {
-        return obj instanceof ProfileRSInteraction prs
-                && prs.getResourceSpotID() == this.getResourceSpotID();
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) return false;
+        ProfileRSInteraction that = (ProfileRSInteraction) o;
+        return Objects.equals(resourceSpot, that.resourceSpot);
     }
 
     @Override
     public int hashCode() {
-        return this.resourceSpotID;
+        return Objects.hashCode(resourceSpot);
     }
 }

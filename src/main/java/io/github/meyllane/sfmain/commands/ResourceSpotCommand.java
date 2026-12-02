@@ -6,8 +6,12 @@ import dev.jorel.commandapi.executors.CommandArguments;
 import io.github.meyllane.sfmain.SFMain;
 import io.github.meyllane.sfmain.application.descriptors.MasterySpecialization;
 import io.github.meyllane.sfmain.application.descriptors.Quality;
-import io.github.meyllane.sfmain.application.descriptors.custom_items.CustomItemTemplate;
+import io.github.meyllane.sfmain.application.descriptors.custom_items.templates.CustomItemTemplate;
+import io.github.meyllane.sfmain.application.managers.ResourceSpotHighlightManager;
+import io.github.meyllane.sfmain.application.models.Profile;
+import io.github.meyllane.sfmain.application.models.ProfileRSInteraction;
 import io.github.meyllane.sfmain.application.models.ResourceSpot;
+import io.github.meyllane.sfmain.application.models.User;
 import io.github.meyllane.sfmain.application.registries.GlobalRegistry;
 import io.github.meyllane.sfmain.errors.ErrorMessage;
 import io.github.meyllane.sfmain.errors.SFException;
@@ -23,18 +27,27 @@ import org.jspecify.annotations.NonNull;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public final class ResourceSpotCommand {
     private final GlobalRegistry globalRegistry;
     private final Repository<ResourceSpotEntity, ResourceSpot> repository;
     private final BukkitScheduler scheduler;
+    private final ResourceSpotHighlightManager highlightManager;
 
-    public ResourceSpotCommand(GlobalRegistry globalRegistry, Repository<ResourceSpotEntity, ResourceSpot> repository, BukkitScheduler scheduler) {
+    private final int SCAN_RANGE = 20;
+    private final String SCAN_OPTION_AVAILABLE = "available";
+    private final String SCAN_OPTION_ALL = "all";
+
+    public ResourceSpotCommand(GlobalRegistry globalRegistry, Repository<ResourceSpotEntity, ResourceSpot> repository, BukkitScheduler scheduler, ResourceSpotHighlightManager highlightManager) {
         this.globalRegistry = globalRegistry;
         this.repository = repository;
         this.scheduler = scheduler;
+        this.highlightManager = highlightManager;
     }
 
     public void register() {
@@ -44,6 +57,8 @@ public final class ResourceSpotCommand {
         subs.add(getDeleteCommand());
         subs.add(getCloneCommand());
         subs.add(getUpdateCommand());
+        subs.add(getScanCommand());
+        subs.add(getViewCommand());
 
         new CommandAPICommand("resource_spot")
                 .withAliases("rs")
@@ -274,6 +289,94 @@ public final class ResourceSpotCommand {
         ));
 
         return updateCommand;
+    }
+
+    private CommandAPICommand getScanCommand() {
+        return new CommandAPICommand("scan")
+                .withPermission("sfmain.resource_spot.scan")
+                .withArguments(new MultiLiteralArgument("scan_type", SCAN_OPTION_AVAILABLE, SCAN_OPTION_ALL))
+                .executesPlayer((player, args) -> {
+                    try {
+                        Location playerLocation = player.getLocation();
+
+                        Profile profile = globalRegistry.get(User.class)
+                                .get(User.BY_MINECRAFT_UUID, player.getUniqueId().toString())
+                                .getActiveProfile();
+
+                        if (profile == null)
+                            throw new SFException(ErrorMessage.get("profile.view.no_active_profile"));
+
+                        String scanOption = args.getByClassOrDefault("scan_type", String.class, SCAN_OPTION_ALL);
+
+                        Stream<ResourceSpot> rsStream = globalRegistry.get(ResourceSpot.class).values()
+                                .stream()
+                                .filter(rs -> rs.getLocation().distance(playerLocation) <= SCAN_RANGE);
+
+                        if (scanOption.equals(SCAN_OPTION_AVAILABLE)) {
+                            Set<ResourceSpot> playerRs = profile.getProfileRSInteractions().stream()
+                                    .filter(prs -> prs.getNbInteraction() < prs.getResourceSpot().getMaxInteraction())
+                                    .map(ProfileRSInteraction::getResourceSpot)
+                                    .collect(Collectors.toSet());
+
+                            rsStream = rsStream.filter(playerRs::contains);
+                        }
+
+                        Set<ResourceSpot> inRange = rsStream.collect(Collectors.toSet());
+
+                        highlightManager.spawnSpotHighlights(player, profile, inRange);
+
+                        player.sendMessage(PluginMessageHandler.buildPluginMessageComponent(
+                                "Points de collecte détectés: " + inRange.size(),
+                                PluginMessageType.SUCCESS
+                        ));
+                    } catch (Exception e) {
+                        String errorMessage;
+                        if (e instanceof SFException) {
+                            errorMessage = e.getMessage();
+                        } else {
+                            errorMessage = ErrorMessage.get("general.unexpected_error");
+                        }
+                        player.sendMessage(PluginMessageHandler.buildPluginMessageComponent(
+                                errorMessage,
+                                PluginMessageType.ERROR
+                        ));
+                    }
+                });
+    }
+
+    private CommandAPICommand getViewCommand() {
+        return new CommandAPICommand("view")
+                .withPermission("sfmain.resource_spot.view")
+                .withArguments(resourceSpotArgument("rsName").setOptional(true))
+                .executesPlayer((player, args) -> {
+                    try {
+                        String rsName = args.getByClassOrDefault("rsName", String.class, "");
+                        ResourceSpot spot;
+                        if (rsName.isEmpty()) {
+                            Location playerSight = Objects.requireNonNull(player.getTargetBlockExact(10)).getLocation();
+                            spot = globalRegistry.get(ResourceSpot.class).get(ResourceSpot.BY_LOCATION, playerSight);
+                            if (spot == null)
+                                throw new SFException(ErrorMessage.get("resource_spot.not_found"));
+                        } else {
+                            spot = globalRegistry.get(ResourceSpot.class).get(ResourceSpot.BY_NAME, rsName);
+                            if (spot == null)
+                                throw new SFException(ErrorMessage.get("resource_spot.unknown_name"));
+                        }
+
+                        player.sendMessage(spot.getViewComponent());
+                    } catch (Exception e) {
+                        String errorMessage;
+                        if (e instanceof SFException) {
+                            errorMessage = e.getMessage();
+                        } else {
+                            errorMessage = ErrorMessage.get("general.unexpected_error");
+                        }
+                        player.sendMessage(PluginMessageHandler.buildPluginMessageComponent(
+                                errorMessage,
+                                PluginMessageType.ERROR
+                        ));
+                    }
+                });
     }
 
     private @NonNull ResourceSpot getResourceSpot(CommandArguments args) {

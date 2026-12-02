@@ -1,8 +1,8 @@
-package io.github.meyllane.sfmain.application.mapper;
+package io.github.meyllane.sfmain.application.mappers;
 
 import io.github.meyllane.sfmain.application.descriptors.MasterySpecialization;
 import io.github.meyllane.sfmain.application.descriptors.Quality;
-import io.github.meyllane.sfmain.application.descriptors.custom_items.CustomItemTemplate;
+import io.github.meyllane.sfmain.application.descriptors.custom_items.templates.CustomItemTemplate;
 import io.github.meyllane.sfmain.application.models.ResourceSpot;
 import io.github.meyllane.sfmain.application.registries.GlobalRegistry;
 import io.github.meyllane.sfmain.persistence.database.entities.ResourceSpotEntity;

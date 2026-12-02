@@ -1,4 +1,4 @@
-package io.github.meyllane.sfmain.application.mapper;
+package io.github.meyllane.sfmain.application.mappers;
 
 import io.github.meyllane.sfmain.application.descriptors.Mastery;
 import io.github.meyllane.sfmain.application.descriptors.MasterySpecialization;

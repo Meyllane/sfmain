@@ -2,13 +2,17 @@ package io.github.meyllane.sfmain;
 
 import com.zaxxer.hikari.HikariDataSource;
 import io.github.meyllane.sfmain.application.descriptors.*;
-import io.github.meyllane.sfmain.application.descriptors.custom_items.CustomItemTemplate;
+import io.github.meyllane.sfmain.application.descriptors.custom_items.ItemComponentTemplateFactory;
+import io.github.meyllane.sfmain.application.descriptors.custom_items.NamespaceKeyManager;
+import io.github.meyllane.sfmain.application.descriptors.custom_items.instances.ItemComponentInstance;
+import io.github.meyllane.sfmain.application.descriptors.custom_items.templates.CustomItemTemplate;
+import io.github.meyllane.sfmain.application.descriptors.custom_items.templates.ItemComponentTemplate;
 import io.github.meyllane.sfmain.application.loaders.DatabaseLoader;
 import io.github.meyllane.sfmain.application.loaders.support.LoaderSupport;
 import io.github.meyllane.sfmain.application.managers.ResourceSpotHighlightManager;
-import io.github.meyllane.sfmain.application.mapper.ProfileMapper;
-import io.github.meyllane.sfmain.application.mapper.ResourceSpotMapper;
-import io.github.meyllane.sfmain.application.mapper.UserMapper;
+import io.github.meyllane.sfmain.application.mappers.ProfileMapper;
+import io.github.meyllane.sfmain.application.mappers.ResourceSpotMapper;
+import io.github.meyllane.sfmain.application.mappers.UserMapper;
 import io.github.meyllane.sfmain.application.models.Profile;
 import io.github.meyllane.sfmain.application.models.ResourceSpot;
 import io.github.meyllane.sfmain.application.models.User;
@@ -28,6 +32,7 @@ import io.github.meyllane.sfmain.persistence.database.entities.ProfileEntity;
 import io.github.meyllane.sfmain.persistence.database.entities.ResourceSpotEntity;
 import io.github.meyllane.sfmain.persistence.database.entities.UserEntity;
 import io.github.meyllane.sfmain.persistence.database.repositories.Repository;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -36,22 +41,21 @@ import org.hibernate.SessionFactory;
 import java.io.File;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 public final class SFMain extends JavaPlugin {
     private final HashMap<Class<?>, YamlConfiguration> yamlMap = new HashMap<>();
     private final GlobalRegistry globalRegistry = new GlobalRegistry();
     private final HashMap<Class<?>, Repository<?, ?>> repositoryMap = new HashMap<>();
+    private ItemComponentTemplateFactory itemComponentTemplateFactory;
 
     public static DatabaseLoader dbManager;
 
     public static SessionFactory sessionFactory;
-
-    public static NamespacedKey CUSTOM_ITEM_ID_NK;
-    public static NamespacedKey CUSTOM_ITEM_QUALITY_ID_NK;
-    public static NamespacedKey CUSTOM_ITEM_MASTERY_SPE_ID_NK;
 
     public static ResourceSpotHighlightManager resourceSpotHighlightManager;
 
@@ -69,6 +73,7 @@ public final class SFMain extends JavaPlugin {
 
         loadYamlFiles();
         initGlobalRegistry();
+        NamespaceKeyManager.init(this);
 
         repositoryMap.put(Profile.class, new Repository<>(
                 sessionFactory,
@@ -167,6 +172,45 @@ public final class SFMain extends JavaPlugin {
                 (Repository<ResourceSpotEntity, ResourceSpot>) repositoryMap.get(ResourceSpot.class)
         ).report(this.getLogger());
 
+        itemComponentTemplateFactory = new ItemComponentTemplateFactory(globalRegistry);
+
+        LoaderSupport.fromYamlConfiguration(
+                "custom_item",
+                yamlMap.get(CustomItemTemplate.class),
+                "custom_items",
+                globalRegistry.get(CustomItemTemplate.class),
+                m -> {
+                    CustomItemTemplate template = new CustomItemTemplate(
+                            (Integer) m.get("ID"),
+                            (String) m.get("short_name"),
+                            (String) m.get("full_name"),
+                            (String) m.get("description"),
+                            Material.getMaterial((String) m.get("material")),
+                            (String) m.get("texture")
+                    );
+
+                    Map<?,?> comps = (Map<?,?>) m.get("components");
+
+                    if (comps == null) return template;
+
+                    List<?> compKeys = comps.keySet().stream().toList();
+
+                    for (int i=0; i<=compKeys.size(); i++) {
+                        if (!(compKeys.get(i) instanceof String key))
+                            throw new IllegalArgumentException("Component name should be a string");
+
+                        if (!itemComponentTemplateFactory.contains(key))
+                            throw new IllegalArgumentException("Unknown component name");
+
+                        Map<?, ?> compConfig = (Map<?, ?>) m.get(key);
+
+                        template.addItemComponentTemplate(itemComponentTemplateFactory.get(key, compConfig));
+                    }
+
+                    return template;
+                }
+        );
+
         File resourceSpotsFile = new File(this.getDataFolder(), "resource_spots.yml");
 
         resourceSpotHighlightManager = new ResourceSpotHighlightManager(this);
@@ -199,7 +243,7 @@ public final class SFMain extends JavaPlugin {
     }
 
     private void loadYamlFiles() {
-        yamlMap.put(CustomItemTemplate.class, getConfigFile("items.yml"));
+        yamlMap.put(CustomItemTemplate.class, getConfigFile("custom_items.yml"));
         yamlMap.put(Mastery.class, getConfigFile("masteries.yml"));
         yamlMap.put(Quality.class, getConfigFile("qualities.yml"));
         yamlMap.put(Species.class, getConfigFile("species.yml"));

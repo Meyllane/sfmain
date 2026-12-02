@@ -1,6 +1,6 @@
 package io.github.meyllane.sfmain.persistence.database.repositories;
 
-import io.github.meyllane.sfmain.application.mapper.Mapper;
+import io.github.meyllane.sfmain.application.mappers.Mapper;
 import io.github.meyllane.sfmain.application.utils.Identifiable;
 import io.github.meyllane.sfmain.errors.SFException;
 import jakarta.persistence.criteria.CriteriaBuilder;

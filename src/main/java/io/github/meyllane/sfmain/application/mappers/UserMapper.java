@@ -1,4 +1,4 @@
-package io.github.meyllane.sfmain.application.mapper;
+package io.github.meyllane.sfmain.application.mappers;
 
 import io.github.meyllane.sfmain.application.models.Profile;
 import io.github.meyllane.sfmain.application.models.User;
