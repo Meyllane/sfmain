@@ -2,6 +2,9 @@ package io.github.meyllane.sfmain.application.models;
 
 import io.github.meyllane.sfmain.application.descriptors.MasterySpecialization;
 import io.github.meyllane.sfmain.application.descriptors.Quality;
+import io.github.meyllane.sfmain.application.descriptors.custom_items.instances.CustomItemInstance;
+import io.github.meyllane.sfmain.application.descriptors.custom_items.instances.ItemComponentInstance;
+import io.github.meyllane.sfmain.application.descriptors.custom_items.instances.ToolComponentInstance;
 import io.github.meyllane.sfmain.application.descriptors.custom_items.templates.CustomItemTemplate;
 import io.github.meyllane.sfmain.application.utils.Identifiable;
 import net.kyori.adventure.text.Component;
@@ -14,6 +17,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 public final class ResourceSpot implements Identifiable, Cloneable {
     public static final String BY_NAME = "name";
@@ -104,16 +108,22 @@ public final class ResourceSpot implements Identifiable, Cloneable {
         return this.itemTemplate != null && this.maxInteraction > 0 && this.quality != null;
     }
 
-    public int getInteractionScore(@Nullable CustomItemTemplate customItemTemplate, Profile profile) {
-        if (this.masterySpecialization == null) return this.quality.value();
+    public int getInteractionScore(@Nullable CustomItemInstance itemInstance, Profile profile) {
+        if (this.masterySpecialization == null)
+            return this.quality.value();
 
-        if (!(customItemTemplate instanceof CustomTool tool)) return this.quality.getValue();
+        Optional<ToolComponentInstance> toolComponentInstance = itemInstance.getComponents().stream()
+                .filter(c -> c instanceof ToolComponentInstance)
+                .map(ToolComponentInstance.class::cast)
+                .findFirst();
 
-        if (!tool.getMasterySpeElement().equals(this.masterySpeElement)
-                || !profile.getProfileMastery().getMasterySpecializations().contains(tool.getMasterySpeElement())
-        ) return this.quality.getValue();
+        if (toolComponentInstance.isEmpty()) return this.quality.value();
 
-        return this.quality.getValue() + tool.quality.getValue() + profile.getProfileMastery().getLevel();
+        if (!this.masterySpecialization.equals(toolComponentInstance.get().getMasterySpecialization()) ||
+            !profile.getProfileMastery().getMasterySpecializations().contains(toolComponentInstance.get().getMasterySpecialization())
+        ) return this.quality.value();
+
+        return this.quality.value() + itemInstance.getQuality().value() + profile.getProfileMastery().getLevel();
     }
 
     private Component getLocationComponent() {

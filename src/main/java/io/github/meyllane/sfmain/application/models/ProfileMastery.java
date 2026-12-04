@@ -42,19 +42,6 @@ public class ProfileMastery {
         this.level = level;
     }
 
-    public static ProfileMastery fromEntity(ProfileMasteryEntity entity) {
-        ProfileMastery profileMastery = new ProfileMastery(
-                entity.getMasteryId(),
-                entity.getLevel()
-        );
-
-        for (ProfileMasterySpeEntity speEntity : entity.getProfileMasterySpeEntities()) {
-            profileMastery.masterySpecializations.add(speEntity.getMasterySpecializationElement());
-        }
-
-        return profileMastery;
-    }
-
     @Override
     public boolean equals(Object obj) {
         return obj != null && obj.getClass() == this.getClass() && ((ProfileMastery) obj).mastery.equals(mastery);

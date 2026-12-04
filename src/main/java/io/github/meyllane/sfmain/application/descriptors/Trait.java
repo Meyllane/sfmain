@@ -3,6 +3,7 @@ package io.github.meyllane.sfmain.application.descriptors;
 import io.github.meyllane.sfmain.application.utils.Identifiable;
 import org.jspecify.annotations.NonNull;
 
+import java.util.Map;
 import java.util.Objects;
 
 public final class Trait implements Identifiable {
@@ -46,6 +47,14 @@ public final class Trait implements Identifiable {
 
     public String getDescription() {
         return description;
+    }
+
+    public static Trait fromMap(Map<?, ?> config) {
+        return new Trait(
+                (Integer) config.get("ID"),
+                (String) config.get("name"),
+                (String) config.get("description")
+        );
     }
 
 }

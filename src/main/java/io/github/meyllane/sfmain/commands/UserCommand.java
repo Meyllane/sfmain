@@ -73,16 +73,7 @@ public final class UserCommand {
                                     });
                                 });
                             } catch (Exception e) {
-                                String errorMessage;
-                                if (e instanceof SFException) {
-                                    errorMessage = e.getMessage();
-                                } else {
-                                    errorMessage = ErrorMessage.get("general.unexpected_error");
-                                }
-                                player.sendMessage(PluginMessageHandler.buildPluginMessageComponent(
-                                        errorMessage,
-                                        PluginMessageType.ERROR
-                                ));
+                                PluginMessageHandler.handleErrors(player, e);
                             }
                         })
                 );

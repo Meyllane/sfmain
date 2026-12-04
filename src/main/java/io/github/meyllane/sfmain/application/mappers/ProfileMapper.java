@@ -98,6 +98,7 @@ public class ProfileMapper implements Mapper<ProfileEntity, Profile>{
         ProfileMasteryEntity profileMasteryEntity = entity.getProfileMasteryEntity();
 
         profileMasteryEntity.setMasteryId(model.getProfileMastery().getMastery().getId());
+        profileMasteryEntity.setLevel(model.getProfileMastery().getLevel());
         profileMasteryEntity.setProfileMasterySpeEntities(model.getProfileMastery().getMasterySpecializations()
                 .stream()
                 .map(ms -> new ProfileMasterySpeEntity(ms.id(), profileMasteryEntity))

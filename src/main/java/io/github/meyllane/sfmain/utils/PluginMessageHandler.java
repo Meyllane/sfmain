@@ -1,8 +1,11 @@
 package io.github.meyllane.sfmain.utils;
 
+import io.github.meyllane.sfmain.errors.ErrorMessage;
+import io.github.meyllane.sfmain.errors.SFException;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import org.bukkit.entity.Player;
 
 public final class PluginMessageHandler {
     private static final MiniMessage mm = MiniMessage.miniMessage();
@@ -15,5 +18,18 @@ public final class PluginMessageHandler {
 
         return PluginMessageHandler.getPluginHeaderComponent()
                 .append(finalMessage);
+    }
+
+    public static void handleErrors(Player player, Exception e) {
+        String errorMessage;
+        if (e instanceof SFException) {
+            errorMessage = e.getMessage();
+        } else {
+            errorMessage = ErrorMessage.get("general.unexpected_error");
+        }
+        player.sendMessage(PluginMessageHandler.buildPluginMessageComponent(
+                errorMessage,
+                PluginMessageType.ERROR
+        ));
     }
 }

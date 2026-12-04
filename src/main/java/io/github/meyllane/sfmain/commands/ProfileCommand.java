@@ -20,6 +20,7 @@ import io.github.meyllane.sfmain.persistence.database.entities.ProfileEntity;
 import io.github.meyllane.sfmain.persistence.database.repositories.Repository;
 import io.github.meyllane.sfmain.utils.PluginMessageHandler;
 import io.github.meyllane.sfmain.utils.PluginMessageType;
+import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.jspecify.annotations.NonNull;
 
@@ -65,16 +66,7 @@ public final class ProfileCommand {
                             });
                         });
                     } catch (Exception e) {
-                        String errorMessage;
-                        if (e instanceof SFException) {
-                            errorMessage = e.getMessage();
-                        } else {
-                            errorMessage = ErrorMessage.get("general.unexpected_error");
-                        }
-                        player.sendMessage(PluginMessageHandler.buildPluginMessageComponent(
-                                errorMessage,
-                                PluginMessageType.ERROR
-                        ));
+                        PluginMessageHandler.handleErrors(player, e);
                     }
                 });
     }

@@ -118,31 +118,8 @@ public class Profile implements Identifiable {
         }
     }
 
-    public void removeProfileRSInteraction(ResourceSpot spot) {
-        this.profileRSInteractions.removeIf(prs -> prs.getResourceSpotID() == spot.getId());
-    }
-
     public void setProfileMastery(ProfileMastery profileMastery) {
         this.profileMastery = profileMastery;
-    }
-
-    public void addMasterySpeElement(MasterySpeElement masterySpeElement) {
-        Set<MasterySpeElement> allowedSpe = SFMain.masterySpeElementRegistry.getSpe(this.getProfileMastery().getMastery());
-
-        if (!allowedSpe.contains(masterySpeElement)) {
-            throw new SFException(ErrorMessage.get("profile.forbidden_spe_mastery"));
-        }
-
-
-        if (!this.profileMastery.getMasterySpecializations().add(masterySpeElement)) {
-            throw new SFException(ErrorMessage.get("profile.duplicate_spe"));
-        }
-    }
-
-    public void removeMasterySpeElement(MasterySpeElement masterySpeElement) {
-        if (!this.profileMastery.getMasterySpecializations().remove(masterySpeElement)) {
-            throw new SFException(ErrorMessage.get("profile.missing_spe"));
-        }
     }
 
     public void addProfileTrait(ProfileTrait profileTrait) {
@@ -155,35 +132,5 @@ public class Profile implements Identifiable {
         if (!profileTraits.remove(profileTrait)) {
             throw new SFException(ErrorMessage.get("profile.missing_trait"));
         }
-    }
-
-    public void resetProfileMasterySpe() {
-        this.profileMastery.setMasterySpecializations(new HashSet<>());
-    }
-
-    public static Profile fromEntity(ProfileEntity entity) {
-        Profile profile = new Profile(
-                entity.getId(),
-                entity.getName(),
-                entity.getAge(),
-                entity.getDescription(),
-                entity.getSpeciesElement()
-        );
-
-        profile.setProfileTraits(entity.getProfileTraitEntities().stream()
-                .map(ProfileTrait::fromEntity)
-                .collect(Collectors.toSet())
-        );
-
-        if (entity.getProfileMasteryEntity() != null)
-            profile.profileMastery = ProfileMastery.fromEntity(entity.getProfileMasteryEntity());
-
-        profile.setProfileRSInteractions(entity.getProfileRSInteractionEntities()
-                .stream()
-                .map(ProfileRSInteraction::fromEntity)
-                .collect(Collectors.toSet())
-        );
-
-        return profile;
     }
 }

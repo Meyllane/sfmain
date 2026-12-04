@@ -2,6 +2,7 @@ package io.github.meyllane.sfmain.application.descriptors;
 
 import io.github.meyllane.sfmain.application.utils.Identifiable;
 
+import java.util.Map;
 import java.util.Objects;
 
 public record Species(Integer id, String name) implements Identifiable {
@@ -29,5 +30,12 @@ public record Species(Integer id, String name) implements Identifiable {
     @Override
     public int hashCode() {
         return Objects.hashCode(id);
+    }
+
+    public static Species fromMap(Map<?, ?> config) {
+        return new Species(
+                (Integer) config.get("ID"),
+                (String) config.get("name")
+        );
     }
 }

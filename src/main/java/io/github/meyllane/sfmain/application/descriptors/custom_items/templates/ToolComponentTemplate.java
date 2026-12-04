@@ -47,7 +47,8 @@ public final class ToolComponentTemplate implements ItemComponentTemplate<ToolCo
     @Override
     public ToolComponentInstance createDefault(InstanceContext context) {
         return new ToolComponentInstance(
-                baseDurability + durabilityPerQuality * context.quality().value()
+                baseDurability + durabilityPerQuality * context.quality().value(),
+                this.masterySpecialization
         );
     }
 

@@ -2,7 +2,11 @@ package io.github.meyllane.sfmain.events;
 
 import io.github.meyllane.sfmain.SFMain;
 import io.github.meyllane.sfmain.application.models.User;
+import io.github.meyllane.sfmain.application.registries.GlobalRegistry;
+import io.github.meyllane.sfmain.application.registries.Registry;
 import io.github.meyllane.sfmain.errors.ErrorMessage;
+import io.github.meyllane.sfmain.persistence.database.entities.UserEntity;
+import io.github.meyllane.sfmain.persistence.database.repositories.Repository;
 import io.github.meyllane.sfmain.utils.PluginMessageHandler;
 import io.github.meyllane.sfmain.utils.PluginMessageType;
 import org.bukkit.Bukkit;
@@ -13,12 +17,15 @@ import org.bukkit.event.player.PlayerJoinEvent;
 
 public class PlayerJoinEventListener implements Listener {
     private final SFMain plugin;
+    private final Registry<User> registry;
+    private final Repository<UserEntity, User> repository;
 
-    public PlayerJoinEventListener(SFMain plugin) {
+    public PlayerJoinEventListener(SFMain plugin, Registry<User> registry, Repository<UserEntity, User> repository) {
         this.plugin = plugin;
+        this.registry = registry;
+        this.repository = repository;
     }
 
-    //TODO: Handle User update if the name of the minecraftaccount has changed. Just need to update the regi and persit on join
     @EventHandler
     public void onPlayerJoinEvent(PlayerJoinEvent event) {
         //Quickly remove the join message first
@@ -26,51 +33,46 @@ public class PlayerJoinEventListener implements Listener {
         Player player = event.getPlayer();
 
         Bukkit.getScheduler().runTaskAsynchronously(this.plugin, () -> {
-            Throwable ex = null;
-            User user = null;
-
             try {
-                user = SFMain.userRegistry.get(player.getUniqueId().toString());
+                User user = registry.get(User.BY_MINECRAFT_UUID, player.getUniqueId().toString());
 
                 if (user == null) {
-                    user = SFMain.userEntityRepository.create(new User(
-                            player.getUniqueId().toString(), player.getName()
+                    user = repository.create(new User(
+                            player.getUniqueId().toString(),
+                            player.getName()
                     ));
-                    SFMain.userRegistry.register(user);
+                    registry.register(user);
                 }
+
+                if (!user.getMinecraftName().equals(player.getName())) {
+                    user.setMinecraftName(player.getName());
+                    repository.update(user);
+                }
+
+                User finalUser = user;
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    player.sendMessage(PluginMessageHandler.buildPluginMessageComponent(
+                            "Bienvenue sur Sans-Frontière, " + finalUser.getMinecraftName() + " !",
+                            PluginMessageType.INFO
+                    ));
+
+                    String activeProfileName = finalUser.getActiveProfile() != null ?
+                            finalUser.getActiveProfile().getName() :
+                            "Aucun";
+                    player.sendMessage(PluginMessageHandler.buildPluginMessageComponent(
+                            "Profile actif : " + activeProfileName,
+                            PluginMessageType.INFO
+                    ));
+                });
             } catch (Exception e) {
-                ex = e;
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    player.sendMessage(PluginMessageHandler.buildPluginMessageComponent(
+                            ErrorMessage.get("general.unexpected_error"),
+                            PluginMessageType.ERROR
+                    ));
+                });
             }
 
-            final Throwable finalEx = ex;
-            final User finalUser = user;
-
-            Bukkit.getScheduler().runTask(plugin, () -> {
-                this.handleCompletion(finalUser, finalEx, player);
-            });
-
         });
-    }
-
-    public void handleCompletion(User user, Throwable ex, Player player) {
-        if (ex != null) {
-            player.sendMessage(PluginMessageHandler.buildPluginMessageComponent(
-                    ErrorMessage.get("general.unexpected_error"),
-                    PluginMessageType.ERROR
-            ));
-            return;
-        }
-
-        player.sendMessage(PluginMessageHandler.buildPluginMessageComponent(
-                "Bienvenue sur Sans-Frontière, " + user.getMinecraftName() + " !",
-                PluginMessageType.INFO
-        ));
-        String activeProfileName = user.getActiveProfile() != null ?
-                user.getActiveProfile().getName() :
-                "Aucun";
-        player.sendMessage(PluginMessageHandler.buildPluginMessageComponent(
-                "Profile actif : " + activeProfileName,
-                PluginMessageType.INFO
-        ));
     }
 }

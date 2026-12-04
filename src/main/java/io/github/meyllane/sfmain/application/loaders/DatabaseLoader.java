@@ -26,7 +26,7 @@ public class DatabaseLoader {
 
         int port = databaseConfig.getInt("port");
 
-        if (port == 0) throw new IllegalStateException("port parameter in database.yml is invalid. It has to be a non-null positive integer");
+        if (port <= 0) throw new IllegalStateException("port parameter in database.yml is invalid. It has to be a non-null positive integer");
 
         config.setJdbcUrl("jdbc:mysql://" + host + ":" + port + "/" + database);
 

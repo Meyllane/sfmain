@@ -1,17 +1,9 @@
 package io.github.meyllane.sfmain.persistence.database.entities;
 
-import io.github.meyllane.sfmain.application.models.Profile;
-import io.github.meyllane.sfmain.application.models.ProfileRSInteraction;
-import io.github.meyllane.sfmain.application.models.ProfileTrait;
 import jakarta.persistence.*;
 
-import java.time.LocalDateTime;
 import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 @Entity
 @NamedEntityGraph(
@@ -53,13 +45,7 @@ public class ProfileEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     private UserEntity user;
 
-    public ProfileEntity() {
-    }
-
-    public ProfileEntity(String profileName, Integer speciesId) {
-        name = profileName;
-        speciesId = speciesId;
-    }
+    public ProfileEntity() {}
 
     public Integer getId() {
         return id;
@@ -79,12 +65,6 @@ public class ProfileEntity {
 
     public Set<ProfileTraitEntity> getProfileTraits() {
         return profileTraitEntities;
-    }
-
-    public List<String> getProfileTraitsName() {
-        return profileTraitEntities.stream()
-                .map(profileTraitEntity -> profileTraitEntity.getTraitId().getName())
-                .toList();
     }
 
     public Integer getSpeciesId() {
@@ -123,10 +103,6 @@ public class ProfileEntity {
         return profileMasteryEntity;
     }
 
-    public UserEntity getUserEntity() {
-        return user;
-    }
-
     public Set<ProfileRSInteractionEntity> getProfileRSInteractionEntities() {
         return profileRSInteractionEntities;
     }
@@ -148,62 +124,4 @@ public class ProfileEntity {
     public int hashCode() {
         return id.hashCode();
     }
-
-    public void syncFromDomain(Profile domain) {
-        name = domain.getName();
-        age = domain.getAge();
-        description = domain.getDescription();
-        speciesElement = domain.getSpeciesElement();
-
-        if (profileMastery == null && domain.getProfileMastery() != null) {
-            this.profileMastery = new ProfileMasteryEntity(this);
-        }
-
-        if (profileMastery != null) profileMastery.syncFromDomain(domain.getProfileMastery());
-
-        syncProfileTrait(domain);
-        syncProfileRSInteraction(domain);
-    }
-
-    protected void syncProfileTrait(Profile domain) {
-        Map<Long, ProfileTrait> domainTraitMap = domain.getProfileTraits().stream()
-                .collect(Collectors.toMap(ProfileTrait::getId, Function.identity()));
-
-        this.profileTraitEntities.removeIf(entity -> !domainTraitMap.containsKey(entity.getId()));
-
-        Map<Long, ProfileTraitEntity> entityMap = this.profileTraitEntities.stream()
-                .collect(Collectors.toMap(ProfileTraitEntity::getId, Function.identity()));
-
-        domainTraitMap.forEach((id, trait) -> {
-            if (entityMap.containsKey(id)) {
-                entityMap.get(id).setSpecialization(trait.getSpecialization());
-            } else {
-                this.profileTraitEntities.add(new ProfileTraitEntity(trait.getTrait(), trait.getSpecialization(), this));
-            }
-        });
-    }
-
-    protected void syncProfileRSInteraction(Profile domain) {
-        Map<Integer, ProfileRSInteraction> domainMap = domain.getProfileRSInteractions().stream()
-                .collect(Collectors.toMap(ProfileRSInteraction::getResourceSpotID, Function.identity()));
-
-        this.profileRSInteractionEntities.removeIf(prs -> domainMap.containsKey(prs.getResourceSpotID()));
-
-        Map<Integer, ProfileRSInteractionEntity> entityMap = this.profileRSInteractionEntities.stream()
-                .collect(Collectors.toMap(ProfileRSInteractionEntity::getResourceSpotID, Function.identity()));
-
-        domainMap.forEach((id, prs) -> {
-            if (entityMap.containsKey(id)) {
-                entityMap.get(id).syncFromDomain(prs);
-            } else {
-                this.profileRSInteractionEntities.add(new ProfileRSInteractionEntity(
-                        this,
-                        id,
-                        prs.getNbInteraction(),
-                        LocalDateTime.now()
-                ));
-            }
-        });
-    }
-
 }

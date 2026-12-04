@@ -55,10 +55,6 @@ public class UserEntity {
         return activeProfile;
     }
 
-    public void setActiveProfile(ProfileEntity activeProfile) {
-        this.activeProfile = activeProfile;
-    }
-
     public void setMinecraftUUID(String minecraftUUID) {
         this.minecraftUUID = minecraftUUID;
     }

@@ -1,13 +1,23 @@
 package io.github.meyllane.sfmain.events;
 
 import io.github.meyllane.sfmain.SFMain;
+import io.github.meyllane.sfmain.application.descriptors.Quality;
+import io.github.meyllane.sfmain.application.descriptors.custom_items.InstanceContext;
+import io.github.meyllane.sfmain.application.descriptors.custom_items.instances.CustomItemInstance;
+import io.github.meyllane.sfmain.application.descriptors.custom_items.instances.ToolComponentInstance;
+import io.github.meyllane.sfmain.application.descriptors.custom_items.templates.CustomItemTemplate;
 import io.github.meyllane.sfmain.application.models.Profile;
 import io.github.meyllane.sfmain.application.models.ProfileRSInteraction;
 import io.github.meyllane.sfmain.application.models.ResourceSpot;
+import io.github.meyllane.sfmain.application.models.User;
+import io.github.meyllane.sfmain.application.registries.GlobalRegistry;
 import io.github.meyllane.sfmain.errors.ErrorMessage;
 import io.github.meyllane.sfmain.errors.SFException;
+import io.github.meyllane.sfmain.persistence.database.entities.ProfileEntity;
+import io.github.meyllane.sfmain.persistence.database.repositories.Repository;
 import io.github.meyllane.sfmain.utils.PluginMessageHandler;
 import io.github.meyllane.sfmain.utils.PluginMessageType;
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import org.bukkit.Bukkit;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
@@ -19,11 +29,20 @@ import org.bukkit.inventory.ItemStack;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 public class PlayerInteractRSEventListener implements Listener {
     private static final long RESET_TIME = 168; //Time, in hours, before reseting the number of interaction; 7 * 24h
+    private final GlobalRegistry globalRegistry;
+    private final Repository<ProfileEntity, Profile> repo;
+
+    public PlayerInteractRSEventListener(GlobalRegistry globalRegistry, Repository<ProfileEntity, Profile> repo) {
+        this.globalRegistry = globalRegistry;
+        this.repo = repo;
+    }
 
     @EventHandler
     public void onPlayerInteractRSEvent(PlayerInteractEvent event) {
@@ -31,7 +50,9 @@ public class PlayerInteractRSEventListener implements Listener {
 
         if (event.getHand() == EquipmentSlot.OFF_HAND) return;
 
-        ResourceSpot spot = getResourceSpot(event.getClickedBlock());
+        Block block = event.getClickedBlock();
+        if (block == null) return;
+        ResourceSpot spot = globalRegistry.get(ResourceSpot.class).get(ResourceSpot.BY_LOCATION, block.getLocation());
         if (spot == null) return;
 
         try {
@@ -43,30 +64,28 @@ public class PlayerInteractRSEventListener implements Listener {
 
             checkInteractionLimit(prs, spot);
 
-            CustomItem customItem = getCustomItemFromHands(player);
-            int score = spot.getInteractionScore(customItem, profile);
+            CustomItemInstance instanceInHand = getCustomItemInstanceInHand(player);
+            int score = spot.getInteractionScore(instanceInHand, profile);
 
             Quality quality = scoreToQuality(score);
 
-            giveItemToPlayer(player, spot.getItemBase().toItemStack(quality, 1));
+            CustomItemInstance lootInstance = spot.getItemTemplate().createDefault(new InstanceContext(quality));
+            lootInstance.getItemStack().setAmount(1);
 
-            if (customItem instanceof CustomTool customTool) customTool.damage(1, player);
+            giveItemToPlayer(player, lootInstance.getItemStack());
+
+            if (instanceInHand != null && instanceInHand.getComponents().stream().anyMatch(c -> c instanceof ToolComponentInstance))
+                instanceInHand.getItemStack().setData(DataComponentTypes.DAMAGE, 1);
 
             updatePRS(prs, profile);
 
         } catch (Exception e) {
-            handleErrors(e, event.getPlayer());
+            PluginMessageHandler.handleErrors(event.getPlayer(), e);
         }
     }
 
-    private ResourceSpot getResourceSpot(Block block) {
-        if (block == null || block.getBlockData().getMaterial().isAir()) return null;
-
-        return SFMain.resourceSpotsRegistry.getByLocation(block.getLocation());
-    }
-
     private Profile getActiveProfile(Player player) throws SFException {
-        Profile profile = SFMain.userRegistry.get(player.getUniqueId().toString()).getActiveProfile();
+        Profile profile = globalRegistry.get(User.class).get(User.BY_MINECRAFT_UUID, player.getUniqueId().toString()).getActiveProfile();
         if (profile == null) throw new SFException(ErrorMessage.get("resource_spot.no_profile"));
 
         return profile;
@@ -74,12 +93,12 @@ public class PlayerInteractRSEventListener implements Listener {
 
     private ProfileRSInteraction getOrCreatePRS(Profile profile, ResourceSpot spot) {
         Optional<ProfileRSInteraction> prs = profile.getProfileRSInteractions().stream()
-                .filter(p -> p.getResourceSpotID() == spot.getId())
+                .filter(p -> Objects.equals(p.getResourceSpot().getId(), spot.getId()))
                 .findFirst();
 
         if (prs.isPresent()) return prs.get();
 
-        ProfileRSInteraction newPRS = new ProfileRSInteraction(spot.getId(), 0, LocalDateTime.now());
+        ProfileRSInteraction newPRS = new ProfileRSInteraction(spot, 0, LocalDateTime.now());
 
         profile.addProfileRSInteraction(newPRS);
 
@@ -107,38 +126,43 @@ public class PlayerInteractRSEventListener implements Listener {
         prs.setLastInteractionDate(LocalDateTime.now());
         Bukkit.getScheduler().runTaskAsynchronously(
                 SFMain.getPlugin(SFMain.class),
-                () -> SFMain.profileEntityRepository.update(profile)
+                () -> repo.update(profile)
         );
     }
 
-    private CustomItem getCustomItemFromHands(Player player) {
-        CustomItem customItem = CustomItemBuilder.build(player.getInventory().getItemInMainHand());
-        if (customItem == null) customItem = CustomItemBuilder.build(player.getInventory().getItemInOffHand());
+    private CustomItemInstance getCustomItemInstanceInHand(Player player) {
+        CustomItemInstance instance = getInstanceFromItem(player.getInventory().getItemInMainHand());
+        if (instance == null) instance = getInstanceFromItem(player.getInventory().getItemInOffHand());
 
-        return customItem;
+        return instance;
+    }
+
+    private CustomItemInstance getInstanceFromItem(ItemStack heldItem) {
+        CustomItemTemplate.TemplateCandidate candidate = CustomItemTemplate.fromItemStack(heldItem);
+        if (candidate.id() == null || candidate.qualityId() == null) return null;
+
+        CustomItemTemplate template = globalRegistry.get(CustomItemTemplate.class)
+                .get(candidate.id());
+
+        if (template == null) return null;
+
+        Quality quality = globalRegistry.get(Quality.class).get(candidate.qualityId());
+
+        if (quality == null) return null;
+
+        return template.read(heldItem, quality);
     }
 
     private Quality scoreToQuality(int score) {
-        if (score <= -1) return Quality.BAD;
-        if (score <= 2)  return Quality.NORMAL;
-        if (score <= 5)  return Quality.GOOD;
+        if (score <= -1) return globalRegistry.get(Quality.class).get(1);
+        if (score <= 2)  return globalRegistry.get(Quality.class).get(2);
+        if (score <= 5)  return globalRegistry.get(Quality.class).get(3);
 
-        return Quality.EXCELLENT;
+        return globalRegistry.get(Quality.class).get(4);
     }
 
     private void giveItemToPlayer(Player player, ItemStack item) throws SFException {
         Map<Integer, ItemStack> remaining = player.getInventory().addItem(item);
         if (!remaining.isEmpty()) throw new SFException(ErrorMessage.get("resource_spot.full_inventory"));
-    }
-
-    private void handleErrors(Throwable ex, Player player) {
-        String message;
-        if (ex instanceof SFException sfex) {
-            message = sfex.getMessage();
-        } else {
-            ex.printStackTrace();
-            message = ErrorMessage.get("general.unexpected_error");
-        }
-        player.sendMessage(PluginMessageHandler.buildPluginMessageComponent(message, PluginMessageType.ERROR));
     }
 }

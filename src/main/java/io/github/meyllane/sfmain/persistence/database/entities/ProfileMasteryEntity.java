@@ -47,7 +47,7 @@ public class ProfileMasteryEntity {
         this.profileMasterySpeEntities = profileMasterySpeEntities;
     }
 
-    public Long getId() {
+    public Integer getId() {
         return id;
     }
 

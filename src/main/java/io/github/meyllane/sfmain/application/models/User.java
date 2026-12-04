@@ -77,28 +77,4 @@ public class User implements Identifiable {
 
         profile.setUser(null);
     }
-
-    public static User fromEntity(UserEntity entity) {
-        User user = new User(
-                entity.getId(),
-                entity.getMinecraftUUID(),
-                entity.getMinecraftName()
-        );
-
-        // Active profile
-        if (entity.getActiveProfile() != null) {
-            Profile activeProfile = SFMain.profileRegistry.get(entity.getActiveProfile().getName());
-            activeProfile.setUser(user);
-            user.setActiveProfile(activeProfile);
-        }
-
-        //Owned profiles
-        for (ProfileEntity profileEntity : entity.getProfiles()) {
-            Profile profile = SFMain.profileRegistry.get(profileEntity.getName());
-            profile.setUser(user);
-            user.profiles.add(profile);
-        }
-
-        return user;
-    }
 }

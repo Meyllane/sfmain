@@ -3,22 +3,18 @@ qualities:
     name: Mauvais
     value: -1
     color: "#965454"
-    baseDurability: 40
 
   - ID: 2
     name: Commune
     value: 0
     color: "#65D152"
-    baseDurability: 60
 
   - ID: 3
     name: Bonne
     value: 1
     color: "#52CFD1"
-    baseDurability: 80
 
   - ID: 4
     name: Excellente
     value: 2
     color: "#C252D1"
-    baseDurability: 100

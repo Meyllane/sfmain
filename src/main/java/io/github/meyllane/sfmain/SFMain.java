@@ -16,14 +16,15 @@ import io.github.meyllane.sfmain.application.mappers.UserMapper;
 import io.github.meyllane.sfmain.application.models.Profile;
 import io.github.meyllane.sfmain.application.models.ResourceSpot;
 import io.github.meyllane.sfmain.application.models.User;
+import io.github.meyllane.sfmain.application.registries.ConfigRegistry;
 import io.github.meyllane.sfmain.application.registries.GlobalRegistry;
 import io.github.meyllane.sfmain.application.registries.Index;
 import io.github.meyllane.sfmain.application.registries.Registry;
 import io.github.meyllane.sfmain.application.utils.Identifiable;
+import io.github.meyllane.sfmain.commands.CustomItemCommand;
 import io.github.meyllane.sfmain.commands.ProfileCommand;
-import io.github.meyllane.sfmain.commands.custom_item.CustomItemCommand;
-import io.github.meyllane.sfmain.commands.resource_spot.ResourceSpotCommand;
-import io.github.meyllane.sfmain.commands.user.UserCommand;
+import io.github.meyllane.sfmain.commands.ResourceSpotCommand;
+import io.github.meyllane.sfmain.commands.UserCommand;
 import io.github.meyllane.sfmain.events.PlayerInteractRSEventListener;
 import io.github.meyllane.sfmain.events.PlayerJoinEventListener;
 import io.github.meyllane.sfmain.persistence.database.FlywayMigrator;
@@ -37,6 +38,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.hibernate.SessionFactory;
+import org.yaml.snakeyaml.Yaml;
 
 import java.io.File;
 import java.util.HashMap;
@@ -47,31 +49,19 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-public final class SFMain extends JavaPlugin {
-    private final HashMap<Class<?>, YamlConfiguration> yamlMap = new HashMap<>();
+public class SFMain extends JavaPlugin {
+    private ConfigRegistry configRegistry;
     private final GlobalRegistry globalRegistry = new GlobalRegistry();
     private final HashMap<Class<?>, Repository<?, ?>> repositoryMap = new HashMap<>();
-    private ItemComponentTemplateFactory itemComponentTemplateFactory;
 
-    public static DatabaseLoader dbManager;
-
-    public static SessionFactory sessionFactory;
-
-    public static ResourceSpotHighlightManager resourceSpotHighlightManager;
+    protected SessionFactory sessionFactory;
 
     @Override
     public void onEnable() {
+        configRegistry = new ConfigRegistry(this.getDataFolder(), s -> saveResource(s, false));
 
-        this.saveConfigFiles(configFilesPath);
+        sessionFactory = createSessionFactory(configRegistry.get(HikariDataSource.class));
 
-        HikariDataSource datasource;
-
-        datasource = DatabaseLoader.getDataSource(databaseConfig);
-
-        FlywayMigrator.migrate(datasource);
-        sessionFactory = HibernateUtil.buildSessionFactory(datasource);
-
-        loadYamlFiles();
         initGlobalRegistry();
         NamespaceKeyManager.init(this);
 
@@ -101,57 +91,42 @@ public final class SFMain extends JavaPlugin {
 
         LoaderSupport.fromYamlConfiguration(
                 "species",
-                yamlMap.get(Species.class),
+                configRegistry.get(Species.class),
                 "species",
                 globalRegistry.get(Species.class),
-                m -> new Species(
-                        (Integer) m.get("ID"),
-                        (String) m.get("name")
-                )
+                Species::fromMap
         ).report(this.getLogger());
 
         LoaderSupport.fromYamlConfiguration(
                 "trait",
-                yamlMap.get(Trait.class),
+                configRegistry.get(Trait.class),
                 "traits",
                 globalRegistry.get(Trait.class),
-                m -> new Trait(
-                        (Integer) m.get("ID"),
-                        (String) m.get("name"),
-                        (String) m.get("description")
-                )
+                Trait::fromMap
         ).report(this.getLogger());
 
         LoaderSupport.fromYamlConfiguration(
+                "quality",
+                configRegistry.get(Quality.class),
+                "qualities",
+                globalRegistry.get(Quality.class),
+                Quality::fromMap
+        );
+
+        LoaderSupport.fromYamlConfiguration(
                 "masterySpecializations",
-                yamlMap.get(Mastery.class),
+                configRegistry.get(Mastery.class),
                 "mastery_specializations",
                 globalRegistry.get(MasterySpecialization.class),
-                m -> new MasterySpecialization(
-                        (Integer) m.get("ID"),
-                        (String) m.get("name")
-                )
+                MasterySpecialization::fromMap
         ).report(this.getLogger());
 
         LoaderSupport.fromYamlConfiguration(
                 "mastery",
-                yamlMap.get(Mastery.class),
+                configRegistry.get(Mastery.class),
                 "masteries",
                 globalRegistry.get(Mastery.class),
-                m -> {
-                    Mastery mastery = new Mastery(
-                            (Integer) m.get("ID"),
-                            (String) m.get("name")
-                    );
-
-                    Set<MasterySpecialization> masterySpecializations = ((List<Integer>) m.get("spe"))
-                            .stream()
-                            .map(id -> globalRegistry.get(MasterySpecialization.class).get(id))
-                            .collect(Collectors.toSet());
-
-                    mastery.setSpecializations(masterySpecializations);
-                    return mastery;
-                }
+                m -> Mastery.fromMap(m, globalRegistry)
         ).report(this.getLogger());
 
         LoaderSupport.fromRepository(
@@ -172,82 +147,60 @@ public final class SFMain extends JavaPlugin {
                 (Repository<ResourceSpotEntity, ResourceSpot>) repositoryMap.get(ResourceSpot.class)
         ).report(this.getLogger());
 
-        itemComponentTemplateFactory = new ItemComponentTemplateFactory(globalRegistry);
-
         LoaderSupport.fromYamlConfiguration(
                 "custom_item",
-                yamlMap.get(CustomItemTemplate.class),
+                configRegistry.get(CustomItemTemplate.class),
                 "custom_items",
                 globalRegistry.get(CustomItemTemplate.class),
-                m -> {
-                    CustomItemTemplate template = new CustomItemTemplate(
-                            (Integer) m.get("ID"),
-                            (String) m.get("short_name"),
-                            (String) m.get("full_name"),
-                            (String) m.get("description"),
-                            Material.getMaterial((String) m.get("material")),
-                            (String) m.get("texture")
-                    );
-
-                    Map<?,?> comps = (Map<?,?>) m.get("components");
-
-                    if (comps == null) return template;
-
-                    List<?> compKeys = comps.keySet().stream().toList();
-
-                    for (int i=0; i<=compKeys.size(); i++) {
-                        if (!(compKeys.get(i) instanceof String key))
-                            throw new IllegalArgumentException("Component name should be a string");
-
-                        if (!itemComponentTemplateFactory.contains(key))
-                            throw new IllegalArgumentException("Unknown component name");
-
-                        Map<?, ?> compConfig = (Map<?, ?>) m.get(key);
-
-                        template.addItemComponentTemplate(itemComponentTemplateFactory.get(key, compConfig));
-                    }
-
-                    return template;
-                }
+                m -> CustomItemTemplate.fromMap(m, globalRegistry)
         );
-
-        File resourceSpotsFile = new File(this.getDataFolder(), "resource_spots.yml");
-
-        resourceSpotHighlightManager = new ResourceSpotHighlightManager(this);
-
-        //NamespacedKey
-
-        CUSTOM_ITEM_ID_NK = new NamespacedKey(this, "custom_item_ID");
-        CUSTOM_ITEM_QUALITY_ID_NK = new NamespacedKey(this, "custom_item_quality_ID");
-        CUSTOM_ITEM_MASTERY_SPE_ID_NK = new NamespacedKey(this, "mastery_spe_ID");
 
         //Register listeners
 
-        this.getServer().getPluginManager().registerEvents(new PlayerJoinEventListener(this), this);
-        this.getServer().getPluginManager().registerEvents(new PlayerInteractRSEventListener(), this);
+        this.getServer().getPluginManager().registerEvents(new PlayerJoinEventListener(
+                this,
+                globalRegistry.get(User.class),
+                (Repository<UserEntity, User>) repositoryMap.get(User.class)
+        ), this);
+
+        this.getServer().getPluginManager().registerEvents(new PlayerInteractRSEventListener(
+                globalRegistry,
+                (Repository<ProfileEntity, Profile>) repositoryMap.get(Profile.class)
+        ), this);
 
         //Command registration
-        UserCommand.register();
-        ProfileCommand.register();
-        CustomItemCommand.register();
-        ResourceSpotCommand.register();
+        new ProfileCommand(
+                globalRegistry,
+                (Repository<ProfileEntity, Profile>) repositoryMap.get(Profile.class),
+                this.getServer().getScheduler())
+                .register();
+
+        new UserCommand(
+                globalRegistry,
+                this.getServer().getScheduler(),
+                (Repository<UserEntity, User>) repositoryMap.get(User.class),
+                this.getServer())
+                .register();
+
+        new ResourceSpotCommand(
+                globalRegistry,
+                (Repository<ResourceSpotEntity, ResourceSpot>) repositoryMap.get(ResourceSpot.class),
+                this.getServer().getScheduler(),
+                new ResourceSpotHighlightManager(this))
+                .register();
+
+        new CustomItemCommand(globalRegistry).register();
     }
 
     @Override
     public void onDisable() {
-        // Plugin shutdown logic
+        sessionFactory.close();
     }
 
-    private YamlConfiguration getConfigFile(String fileName) {
-        return YamlConfiguration.loadConfiguration(new File(this.getDataFolder(), fileName));
-    }
-
-    private void loadYamlFiles() {
-        yamlMap.put(CustomItemTemplate.class, getConfigFile("custom_items.yml"));
-        yamlMap.put(Mastery.class, getConfigFile("masteries.yml"));
-        yamlMap.put(Quality.class, getConfigFile("qualities.yml"));
-        yamlMap.put(Species.class, getConfigFile("species.yml"));
-        yamlMap.put(Trait.class, getConfigFile("traits.yml"));
+    protected SessionFactory createSessionFactory(YamlConfiguration databaseConfiguration) {
+        HikariDataSource source = DatabaseLoader.getDataSource(databaseConfiguration);
+        FlywayMigrator.migrate(source);
+        return HibernateUtil.buildSessionFactory(source);
     }
 
     private <T extends Identifiable> Registry<T> registryOf(String name, Consumer<Registry<T>> consumer) {
@@ -312,14 +265,5 @@ public final class SFMain extends JavaPlugin {
                     r.addIndex(User.BY_MINECRAFT_NAME, new Index<>(User::getMinecraftName));
                     r.addIndex(User.BY_MINECRAFT_UUID, new Index<>(User::getMinecraftUUID));
                 }));
-    }
-
-    private void saveConfigFiles(String[] configFilesPath) {
-        for (String f : configFilesPath) {
-            File file = new File(this.getDataFolder(), f);
-            if (!file.exists()) {
-                saveResource(f, false);
-            }
-        }
     }
 }
