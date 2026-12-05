@@ -1,4 +1,4 @@
-package io.github.meyllane.sfmain.commands;
+package io.github.meyllane.sfmain.application.commands;
 
 import dev.jorel.commandapi.CommandAPICommand;
 import dev.jorel.commandapi.arguments.Argument;

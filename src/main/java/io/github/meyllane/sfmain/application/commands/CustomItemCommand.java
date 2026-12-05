@@ -1,4 +1,4 @@
-package io.github.meyllane.sfmain.commands;
+package io.github.meyllane.sfmain.application.commands;
 
 import dev.jorel.commandapi.CommandAPICommand;
 import dev.jorel.commandapi.arguments.*;
@@ -10,9 +10,7 @@ import io.github.meyllane.sfmain.application.registries.GlobalRegistry;
 import io.github.meyllane.sfmain.errors.ErrorMessage;
 import io.github.meyllane.sfmain.errors.SFException;
 import io.github.meyllane.sfmain.utils.PluginMessageHandler;
-import io.github.meyllane.sfmain.utils.PluginMessageType;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 
 import java.util.Collection;
 import java.util.List;

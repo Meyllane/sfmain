@@ -1,4 +1,4 @@
-package io.github.meyllane.sfmain.commands;
+package io.github.meyllane.sfmain.application.commands;
 
 
 import dev.jorel.commandapi.CommandAPICommand;
@@ -20,7 +20,6 @@ import io.github.meyllane.sfmain.persistence.database.entities.ProfileEntity;
 import io.github.meyllane.sfmain.persistence.database.repositories.Repository;
 import io.github.meyllane.sfmain.utils.PluginMessageHandler;
 import io.github.meyllane.sfmain.utils.PluginMessageType;
-import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.jspecify.annotations.NonNull;
 
