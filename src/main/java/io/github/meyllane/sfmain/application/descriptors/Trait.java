@@ -1,6 +1,7 @@
 package io.github.meyllane.sfmain.application.descriptors;
 
 import io.github.meyllane.sfmain.application.utils.Identifiable;
+import io.github.meyllane.sfmain.errors.ErrorMessage;
 import org.jspecify.annotations.NonNull;
 
 import java.util.Map;
@@ -14,9 +15,9 @@ public final class Trait implements Identifiable {
     private final String description;
 
     public Trait(Integer id, String name, String description) {
-        this.id = id;
-        this.name = name;
-        this.description = description;
+        this.id = Objects.requireNonNull(id, ErrorMessage.get("trait.null_id"));
+        this.name = Objects.requireNonNull(name, ErrorMessage.get("trait.null_name"));
+        this.description = Objects.requireNonNull(description, ErrorMessage.get("trait.null_description"));
     }
 
     @Override
@@ -34,7 +35,7 @@ public final class Trait implements Identifiable {
 
     @Override
     public @NonNull String toString() {
-        return "Trait( " + this.id + " " + this.name + ")";
+        return "Trait(ID: " + this.id + ", Name: " + this.name + ")";
     }
 
     public Integer getId() {
