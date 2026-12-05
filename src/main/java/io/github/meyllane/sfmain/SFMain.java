@@ -30,6 +30,7 @@ import io.github.meyllane.sfmain.persistence.database.entities.ProfileEntity;
 import io.github.meyllane.sfmain.persistence.database.entities.ResourceSpotEntity;
 import io.github.meyllane.sfmain.persistence.database.entities.UserEntity;
 import io.github.meyllane.sfmain.persistence.database.repositories.Repository;
+import io.github.meyllane.sfmain.utils.ConfigFiles;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.hibernate.SessionFactory;
@@ -46,7 +47,7 @@ public class SFMain extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        configRegistry = new ConfigRegistry(this.getDataFolder(), s -> saveResource(s, false));
+        configRegistry = new ConfigRegistry(this.getDataFolder(), ConfigFiles.files, s -> saveResource(s, false));
 
         sessionFactory = createSessionFactory(configRegistry.get(HikariDataSource.class));
 
