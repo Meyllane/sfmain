@@ -1,5 +1,7 @@
 package io.github.meyllane.sfmain.application.registries;
 
+import io.github.meyllane.sfmain.errors.ErrorMessage;
+
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
@@ -14,7 +16,7 @@ public final class Index<K, T> {
     public void register(T object) {
         K key = this.extractor.apply(object);
         if (map.putIfAbsent(key, object) != null) {
-            throw new IllegalArgumentException("Duplicate index key: " + key);
+            throw new IllegalArgumentException(String.format(ErrorMessage.get("index.duplicate_key"), key));
         }
     }
 

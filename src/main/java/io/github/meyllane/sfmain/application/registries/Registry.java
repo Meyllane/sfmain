@@ -1,6 +1,7 @@
 package io.github.meyllane.sfmain.application.registries;
 
 import io.github.meyllane.sfmain.application.utils.Identifiable;
+import io.github.meyllane.sfmain.errors.ErrorMessage;
 
 import java.util.Collection;
 import java.util.concurrent.ConcurrentHashMap;
@@ -14,15 +15,18 @@ public final class Registry<T extends Identifiable> {
         this.name = name;
     }
 
-    public <K> void addIndex(String key, Index<K, T> index) {
-        if (indexes.putIfAbsent(key, index) != null) {
-            throw new IllegalArgumentException("Duplicate key " + key + " in registry " + name);
+    public <K> void addIndex(String label, Index<K, T> index) {
+        if (indexes.putIfAbsent(label, index) != null) {
+            throw new IllegalArgumentException(String.format(
+                    ErrorMessage.get("registry.duplicate_index_label"),
+                    name, label
+            ));
         }
     }
 
     public void register(T object) {
         if (byID.putIfAbsent(object.getId(), object) != null) {
-            throw new IllegalArgumentException("Duplicate ID " + object.getId() + " in " + name);
+            throw new IllegalArgumentException(String.format(ErrorMessage.get("registry.duplicate_id_key"), name, object.getId()));
         }
         indexes.values().forEach(index -> index.register(object));
     }
