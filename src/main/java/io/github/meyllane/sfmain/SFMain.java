@@ -2,11 +2,8 @@ package io.github.meyllane.sfmain;
 
 import com.zaxxer.hikari.HikariDataSource;
 import io.github.meyllane.sfmain.application.descriptors.*;
-import io.github.meyllane.sfmain.application.descriptors.custom_items.ItemComponentTemplateFactory;
 import io.github.meyllane.sfmain.application.descriptors.custom_items.NamespaceKeyManager;
-import io.github.meyllane.sfmain.application.descriptors.custom_items.instances.ItemComponentInstance;
 import io.github.meyllane.sfmain.application.descriptors.custom_items.templates.CustomItemTemplate;
-import io.github.meyllane.sfmain.application.descriptors.custom_items.templates.ItemComponentTemplate;
 import io.github.meyllane.sfmain.application.loaders.DatabaseLoader;
 import io.github.meyllane.sfmain.application.loaders.support.LoaderSupport;
 import io.github.meyllane.sfmain.application.managers.ResourceSpotHighlightManager;
@@ -21,10 +18,10 @@ import io.github.meyllane.sfmain.application.registries.GlobalRegistry;
 import io.github.meyllane.sfmain.application.registries.Index;
 import io.github.meyllane.sfmain.application.registries.Registry;
 import io.github.meyllane.sfmain.application.utils.Identifiable;
-import io.github.meyllane.sfmain.commands.CustomItemCommand;
-import io.github.meyllane.sfmain.commands.ProfileCommand;
-import io.github.meyllane.sfmain.commands.ResourceSpotCommand;
-import io.github.meyllane.sfmain.commands.UserCommand;
+import io.github.meyllane.sfmain.application.commands.CustomItemCommand;
+import io.github.meyllane.sfmain.application.commands.ProfileCommand;
+import io.github.meyllane.sfmain.application.commands.ResourceSpotCommand;
+import io.github.meyllane.sfmain.application.commands.UserCommand;
 import io.github.meyllane.sfmain.events.PlayerInteractRSEventListener;
 import io.github.meyllane.sfmain.events.PlayerJoinEventListener;
 import io.github.meyllane.sfmain.persistence.database.FlywayMigrator;
@@ -33,21 +30,12 @@ import io.github.meyllane.sfmain.persistence.database.entities.ProfileEntity;
 import io.github.meyllane.sfmain.persistence.database.entities.ResourceSpotEntity;
 import io.github.meyllane.sfmain.persistence.database.entities.UserEntity;
 import io.github.meyllane.sfmain.persistence.database.repositories.Repository;
-import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.hibernate.SessionFactory;
-import org.yaml.snakeyaml.Yaml;
 
-import java.io.File;
 import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.function.Consumer;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 public class SFMain extends JavaPlugin {
     private ConfigRegistry configRegistry;
@@ -111,7 +99,7 @@ public class SFMain extends JavaPlugin {
                 "qualities",
                 globalRegistry.get(Quality.class),
                 Quality::fromMap
-        );
+        ).report(this.getLogger());
 
         LoaderSupport.fromYamlConfiguration(
                 "masterySpecializations",
