@@ -6,6 +6,7 @@ import io.github.meyllane.sfmain.application.descriptors.Quality;
 import io.github.meyllane.sfmain.application.descriptors.Species;
 import io.github.meyllane.sfmain.application.descriptors.Trait;
 import io.github.meyllane.sfmain.application.descriptors.custom_items.templates.CustomItemTemplate;
+import org.hibernate.SessionFactory;
 
 import java.util.Map;
 
@@ -16,6 +17,6 @@ public class ConfigFiles {
             Quality.class, "qualities.yml",
             Species.class, "species.yml",
             Trait.class, "traits.yml",
-            HikariDataSource.class, "database.yml"
+            SessionFactory.class, "database.yml"
     );
 }

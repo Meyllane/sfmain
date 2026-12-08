@@ -1,5 +1,3 @@
-host: localhost
-database_name: io.github.meyllane.sfmain.persistence.database
-port: 3306
-user: root
-password: password
+url: "jdbc:sqlite::memory"
+user: "root"
+password: ""
