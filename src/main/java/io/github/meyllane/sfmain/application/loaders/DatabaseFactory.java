@@ -24,7 +24,6 @@ public class DatabaseFactory {
     public static SessionFactory create(String url, String username, String password) {
         HikariConfig config = new HikariConfig();
 
-        config.setDriverClassName("com.mysql.cj.jdbc.Driver");
         config.setUsername(username);
         config.setPassword(password);
         config.setJdbcUrl(url);
