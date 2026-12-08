@@ -16,13 +16,15 @@ public record Quality(
 
     public Quality(Integer id, String name, Integer value, String hexColor) {
         this.id = Objects.requireNonNull(id, ErrorMessage.get("quality.null_id"));
-        this.name = Objects.requireNonNull(name, ErrorMessage.get("quality.null_name"));
         this.value = Objects.requireNonNull(value, ErrorMessage.get("quality.null_value"));
 
-        String hC = Objects.requireNonNull(hexColor, ErrorMessage.get("quality.null_hex_color"));
-        if (!hC.startsWith("#") || hC.length() != 7)
+        this.name = Objects.requireNonNull(name, ErrorMessage.get("quality.null_name"));
+        if (name.isEmpty())
+            throw new IllegalArgumentException(ErrorMessage.get("quality.empty_name"));
+
+        this.hexColor  = Objects.requireNonNull(hexColor, ErrorMessage.get("quality.null_hex_color"));
+        if (!hexColor.startsWith("#") || hexColor.length() != 7)
             throw new IllegalArgumentException(ErrorMessage.get("quality.invalid_hex_color_format"));
-        this.hexColor = hC;
     }
 
     @Override

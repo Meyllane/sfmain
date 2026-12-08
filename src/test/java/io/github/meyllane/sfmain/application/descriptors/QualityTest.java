@@ -53,7 +53,16 @@ class QualityTest {
     void failsBadCast(String key) {
         input.put(key, "test");
 
-        Exception ex = assertThrows(ClassCastException.class, () -> Quality.fromMap(input));
+        assertThrows(ClassCastException.class, () -> Quality.fromMap(input));
+    }
+
+    @Test
+    @DisplayName("Fails when name is empty")
+    void failsNameEmpty() {
+        input.put("name", "");
+
+        Exception ex = assertThrows(IllegalArgumentException.class, () -> Quality.fromMap(input));
+        assertEquals(ErrorMessage.get("quality.empty_name"), ex.getMessage());
     }
 
     @DisplayName("Fails when hexColor's format is incorrect")
