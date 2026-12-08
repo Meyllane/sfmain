@@ -43,6 +43,15 @@ class SpeciesTest {
         assertThrows(ClassCastException.class, () -> Species.fromMap(input));
     }
 
+    @Test
+    @DisplayName("Fails when name is empty")
+    void failsNameEmpty() {
+        input.put("name", "");
+
+        Exception ex = assertThrows(IllegalArgumentException.class, () -> Species.fromMap(input));
+        assertEquals(ErrorMessage.get("species.empty_name"), ex.getMessage());
+    }
+
     @DisplayName("Fails when a parameter is null")
     @ParameterizedTest(name = "Fails when {0} is null")
     @MethodSource("nullMapProvider")

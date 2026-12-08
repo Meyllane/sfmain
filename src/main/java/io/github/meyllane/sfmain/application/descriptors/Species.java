@@ -12,6 +12,8 @@ public record Species(Integer id, String name) implements Identifiable {
     public Species(Integer id, String name) {
         this.id = Objects.requireNonNull(id, ErrorMessage.get("species.null_id"));
         this.name = Objects.requireNonNull(name, ErrorMessage.get("species.null_name"));
+        if (this.name.isEmpty())
+            throw new IllegalArgumentException(ErrorMessage.get("species.empty_name"));
     }
 
     @Override
