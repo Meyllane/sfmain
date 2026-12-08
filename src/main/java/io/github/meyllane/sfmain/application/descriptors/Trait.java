@@ -16,8 +16,14 @@ public final class Trait implements Identifiable {
 
     public Trait(Integer id, String name, String description) {
         this.id = Objects.requireNonNull(id, ErrorMessage.get("trait.null_id"));
+
         this.name = Objects.requireNonNull(name, ErrorMessage.get("trait.null_name"));
+        if (this.name.isEmpty())
+            throw new IllegalArgumentException(ErrorMessage.get("trait.empty_name"));
+
         this.description = Objects.requireNonNull(description, ErrorMessage.get("trait.null_description"));
+        if (this.description.isEmpty())
+            throw new IllegalArgumentException(ErrorMessage.get("trait.empty_description"));
     }
 
     @Override

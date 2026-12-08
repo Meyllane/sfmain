@@ -59,11 +59,28 @@ class TraitTest {
         );
     }
 
+    @DisplayName("Fails when a String parameter is empty")
+    @ParameterizedTest(name = "Fails when {0} is empty")
+    @MethodSource("emptyMapProvider")
+    void failsWhenStringEmpty(String key, String errorMessage) {
+        input.put(key, "");
+
+        Exception ex = assertThrows(IllegalArgumentException.class, () -> Trait.fromMap(input));
+        assertEquals(errorMessage, ex.getMessage());
+    }
+
     static Stream<Arguments> nullMapProvider() {
         return Stream.of(
                 Arguments.arguments("ID", ErrorMessage.get("trait.null_id")),
                 Arguments.arguments("name", ErrorMessage.get("trait.null_name")),
                 Arguments.arguments("description", ErrorMessage.get("trait.null_description"))
+        );
+    }
+
+    static Stream<Arguments> emptyMapProvider() {
+        return Stream.of(
+                Arguments.arguments("name", ErrorMessage.get("trait.empty_name")),
+                Arguments.arguments("description", ErrorMessage.get("trait.empty_description"))
         );
     }
 }
