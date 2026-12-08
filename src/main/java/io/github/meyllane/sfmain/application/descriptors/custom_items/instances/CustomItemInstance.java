@@ -54,7 +54,7 @@ public final class CustomItemInstance {
         itemStack.editMeta(meta -> {
             meta.displayName(
                     Component.text(customItemTemplate.getFullName())
-                            .color(TextColor.fromHexString(quality.colorHex()))
+                            .color(TextColor.fromHexString(quality.hexColor()))
             );
             meta.lore(List.of(
                     Component.text(customItemTemplate.getDescription())
