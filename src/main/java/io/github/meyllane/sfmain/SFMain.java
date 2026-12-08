@@ -4,7 +4,7 @@ import com.zaxxer.hikari.HikariDataSource;
 import io.github.meyllane.sfmain.application.descriptors.*;
 import io.github.meyllane.sfmain.application.descriptors.custom_items.NamespaceKeyManager;
 import io.github.meyllane.sfmain.application.descriptors.custom_items.templates.CustomItemTemplate;
-import io.github.meyllane.sfmain.application.loaders.DatabaseLoader;
+import io.github.meyllane.sfmain.application.loaders.DatabaseFactory;
 import io.github.meyllane.sfmain.application.loaders.support.LoaderSupport;
 import io.github.meyllane.sfmain.application.managers.ResourceSpotHighlightManager;
 import io.github.meyllane.sfmain.application.mappers.ProfileMapper;
@@ -49,7 +49,7 @@ public class SFMain extends JavaPlugin {
     public void onEnable() {
         configRegistry = new ConfigRegistry(this.getDataFolder(), ConfigFiles.files, s -> saveResource(s, false));
 
-        sessionFactory = createSessionFactory(configRegistry.get(HikariDataSource.class));
+        sessionFactory = DatabaseFactory.create(configRegistry.get(SessionFactory.class));
 
         initGlobalRegistry();
         NamespaceKeyManager.init(this);
@@ -184,12 +184,6 @@ public class SFMain extends JavaPlugin {
     @Override
     public void onDisable() {
         sessionFactory.close();
-    }
-
-    protected SessionFactory createSessionFactory(YamlConfiguration databaseConfiguration) {
-        HikariDataSource source = DatabaseLoader.getDataSource(databaseConfiguration);
-        FlywayMigrator.migrate(source);
-        return HibernateUtil.buildSessionFactory(source);
     }
 
     private <T extends Identifiable> Registry<T> registryOf(String name, Consumer<Registry<T>> consumer) {
