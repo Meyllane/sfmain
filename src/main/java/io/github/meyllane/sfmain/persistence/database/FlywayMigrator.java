@@ -7,8 +7,13 @@ import org.flywaydb.core.Flyway;
 import java.util.logging.Level;
 
 public class FlywayMigrator {
-    private static final SFMain plugin = SFMain.getPlugin(SFMain.class);
-    public static void migrate(HikariDataSource dataSource) {
+    private final SFMain plugin;
+
+    public FlywayMigrator(SFMain plugin) {
+        this.plugin = plugin;
+    }
+
+    public void migrate(HikariDataSource dataSource) {
         plugin.getLogger().log(Level.INFO, "Starting handling of Flyway's migrations.");
 
         Flyway flyway = Flyway.configure(plugin.getClass().getClassLoader())
