@@ -1,5 +1,6 @@
 package io.github.meyllane.sfmain.application.descriptors;
 
+import io.github.meyllane.sfmain.errors.ErrorMessage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -45,16 +46,17 @@ class SpeciesTest {
     @DisplayName("Fails when a parameter is null")
     @ParameterizedTest(name = "Fails when {0} is null")
     @MethodSource("nullMapProvider")
-    void nullInput(String key, Object value) {
-        input.put(key, value);
+    void nullInput(String key, String errorMessage) {
+        input.put(key, null);
 
-        assertThrows(NullPointerException.class, () -> Species.fromMap(input));
+        Exception ex = assertThrows(NullPointerException.class, () -> Species.fromMap(input));
+        assertEquals(errorMessage, ex.getMessage());
     }
 
     static Stream<Arguments> nullMapProvider() {
         return Stream.of(
-                Arguments.arguments("ID", null),
-                Arguments.arguments("name", null)
+                Arguments.arguments("ID", ErrorMessage.get("species.null_id")),
+                Arguments.arguments("name", ErrorMessage.get("species.null_name"))
         );
     }
 }
