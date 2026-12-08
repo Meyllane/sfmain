@@ -2,11 +2,9 @@ package io.github.meyllane.sfmain.application.descriptors;
 
 import io.github.meyllane.sfmain.application.registries.GlobalRegistry;
 import io.github.meyllane.sfmain.application.utils.Identifiable;
+import io.github.meyllane.sfmain.errors.ErrorMessage;
 
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 public final class Mastery implements Identifiable {
@@ -17,8 +15,10 @@ public final class Mastery implements Identifiable {
     private Set<MasterySpecialization> specializations = new HashSet<>();
 
     public Mastery(Integer id, String name) {
-        this.id = id;
-        this.name = name;
+        this.id = Objects.requireNonNull(id, ErrorMessage.get("mastery.null_id"));
+        this.name = Objects.requireNonNull(name, ErrorMessage.get("mastery.null_name"));
+        if (this.name.isEmpty())
+            throw new IllegalArgumentException(ErrorMessage.get("mastery.empty_name"));
     }
 
     public Integer getId() {
@@ -43,9 +43,21 @@ public final class Mastery implements Identifiable {
                 (String) config.get("name")
         );
 
-        Set<MasterySpecialization> masterySpecializations = ((List<Integer>) config.get("spe"))
+        if (config.get("spe") == null)
+            throw new NullPointerException(ErrorMessage.get("mastery.null_spe"));
+
+        List<Integer> speIds = (List<Integer>) config.get("spe");
+        if (speIds.isEmpty())
+            throw new IllegalArgumentException(ErrorMessage.get("mastery.empty_spe"));
+
+        Set<MasterySpecialization> masterySpecializations = speIds
                 .stream()
-                .map(id -> globalRegistry.get(MasterySpecialization.class).get(id))
+                .map(id -> {
+                    MasterySpecialization spe = globalRegistry.get(MasterySpecialization.class).get(id);
+                    if (spe == null)
+                        throw new IllegalArgumentException(ErrorMessage.get("mastery.unknown_spe_id"));
+                    return spe;
+                })
                 .collect(Collectors.toSet());
 
         mastery.setSpecializations(masterySpecializations);
