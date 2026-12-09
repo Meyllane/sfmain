@@ -17,6 +17,10 @@ public final class ToolComponentInstance implements ItemComponentInstance {
         return masterySpecialization;
     }
 
+    public Integer getMaxDurability() {
+        return maxDurability;
+    }
+
     @Override
     public void write(ItemStack itemStack) {
         itemStack.setData(DataComponentTypes.MAX_DAMAGE, this.maxDurability);

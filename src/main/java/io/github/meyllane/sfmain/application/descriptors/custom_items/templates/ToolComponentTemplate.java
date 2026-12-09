@@ -4,8 +4,11 @@ import io.github.meyllane.sfmain.application.descriptors.MasterySpecialization;
 import io.github.meyllane.sfmain.application.descriptors.custom_items.InstanceContext;
 import io.github.meyllane.sfmain.application.descriptors.custom_items.instances.ToolComponentInstance;
 import io.github.meyllane.sfmain.application.registries.GlobalRegistry;
+import io.github.meyllane.sfmain.errors.ErrorMessage;
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import org.bukkit.inventory.ItemStack;
 
+import javax.xml.crypto.Data;
 import java.util.Map;
 
 public final class ToolComponentTemplate implements ItemComponentTemplate<ToolComponentInstance> {
@@ -14,18 +17,18 @@ public final class ToolComponentTemplate implements ItemComponentTemplate<ToolCo
     private final MasterySpecialization masterySpecialization;
 
     public ToolComponentTemplate(Map<?, ?> config, GlobalRegistry globalRegistry) {
-        if (!(config.get("baseDurability") instanceof Integer bDurability))
-            throw new IllegalArgumentException("Parameter baseDurability is missing or of wrong type (expects Integer)");
+        if (!(config.get("baseDurability") instanceof Integer bDurability) || bDurability <= 0)
+            throw new IllegalArgumentException(ErrorMessage.get("tool_comp_template.invalid_base_durability"));
 
-        if (!(config.get("durabilityPerQuality") instanceof Integer bQuality))
-            throw new IllegalArgumentException("Parameter durabilityPerQuality is missing or of wrong type (expects Integer)");
+        if (!(config.get("durabilityPerQuality") instanceof Integer bQuality) || bQuality < 0)
+            throw new IllegalArgumentException(ErrorMessage.get("tool_comp_template.invalid_durability_per_quality"));
 
         if (!(config.get("masterySpecialization") instanceof Integer mSpeId))
-            throw new IllegalArgumentException("Parameter masterySpecialization is missing or of wrong type (expects Integer)");
+            throw new IllegalArgumentException(ErrorMessage.get("tool_comp_template.invalid_mastery_spe_id"));
 
         MasterySpecialization spe = globalRegistry.get(MasterySpecialization.class).get(mSpeId);
         if (spe == null)
-            throw new IllegalArgumentException("Unknown masterySpecialization");
+            throw new IllegalArgumentException(ErrorMessage.get("tool_comp_template.unknown_mastery_spe_id"));
 
         this.baseDurability = bDurability;
         this.durabilityPerQuality = bQuality;
@@ -54,6 +57,9 @@ public final class ToolComponentTemplate implements ItemComponentTemplate<ToolCo
 
     @Override
     public ToolComponentInstance read(ItemStack itemStack) {
-        return null;
+        return new ToolComponentInstance(
+                itemStack.getData(DataComponentTypes.MAX_DAMAGE),
+                this.masterySpecialization
+        );
     }
 }

@@ -175,7 +175,7 @@ public class SFMain extends JavaPlugin {
                 globalRegistry,
                 (Repository<ResourceSpotEntity, ResourceSpot>) repositoryMap.get(ResourceSpot.class),
                 this.getServer().getScheduler(),
-                new ResourceSpotHighlightManager(this))
+                createRSHManager())
                 .register();
 
         new CustomItemCommand(globalRegistry).register();
@@ -248,5 +248,9 @@ public class SFMain extends JavaPlugin {
                     r.addIndex(User.BY_MINECRAFT_NAME, new Index<>(User::getMinecraftName));
                     r.addIndex(User.BY_MINECRAFT_UUID, new Index<>(User::getMinecraftUUID));
                 }));
+    }
+
+    protected ResourceSpotHighlightManager createRSHManager() {
+        return new ResourceSpotHighlightManager(this);
     }
 }

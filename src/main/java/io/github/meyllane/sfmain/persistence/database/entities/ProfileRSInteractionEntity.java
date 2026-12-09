@@ -16,6 +16,7 @@ public class ProfileRSInteractionEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     private ProfileEntity profile;
 
+    @JoinColumn(name = "resource_spot_ID")
     @ManyToOne(fetch = FetchType.LAZY)
     private ResourceSpotEntity resourceSpotEntity;
 

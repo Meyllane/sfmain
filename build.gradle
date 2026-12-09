@@ -1,3 +1,5 @@
+import java.util.jar.JarFile
+
 buildscript {
     repositories {
         mavenCentral()
@@ -30,7 +32,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT")
+    compileOnly("io.papermc.paper:paper-api:1.21.10-R0.1-SNAPSHOT")
     compileOnly ('com.mojang:brigadier:1.0.18')
     compileOnly 'org.jetbrains:annotations:26.1.0'
     compileOnly("dev.jorel:commandapi-paper-core:11.1.0")
@@ -65,8 +67,11 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation 'org.hamcrest:hamcrest:3.0'
-    testImplementation("io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT")
-    testImplementation 'org.mockbukkit.mockbukkit:mockbukkit-v1.21:4.0.0'
+    testImplementation 'org.mockbukkit.mockbukkit:mockbukkit-v1.21:4.99.0'
+    testImplementation "io.papermc.paper:paper-api:1.21.10-R0.1-SNAPSHOT"
+    testImplementation "com.github.retrooper:packetevents-spigot:2.11.2"
+    testImplementation("dev.jorel:commandapi-paper-core:11.2.0")
+    testImplementation("dev.jorel:commandapi-paper-test-toolkit:11.2.0")
 }
 
 tasks {

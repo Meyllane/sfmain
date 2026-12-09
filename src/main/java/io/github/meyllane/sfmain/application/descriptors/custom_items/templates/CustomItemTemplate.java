@@ -9,6 +9,7 @@ import io.github.meyllane.sfmain.application.descriptors.custom_items.instances.
 import io.github.meyllane.sfmain.application.descriptors.custom_items.instances.ItemComponentInstance;
 import io.github.meyllane.sfmain.application.registries.GlobalRegistry;
 import io.github.meyllane.sfmain.application.utils.Identifiable;
+import io.github.meyllane.sfmain.errors.ErrorMessage;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.CustomModelData;
 import io.papermc.paper.persistence.PersistentDataContainerView;
@@ -17,10 +18,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 public final class CustomItemTemplate implements Identifiable {
     public static final String BY_SHORT_NAME = "shortName";
@@ -35,12 +33,23 @@ public final class CustomItemTemplate implements Identifiable {
 
     public CustomItemTemplate(Integer id, String shortName, String fullName, String description,
                               Material material, String texture) {
-        this.id = id;
-        this.shortName = shortName;
-        this.fullName = fullName;
-        this.description = description;
-        this.material = material;
-        this.texture = texture;
+        this.id = Objects.requireNonNull(id, ErrorMessage.get("custom_item_template.null_id"));
+
+        this.shortName = Objects.requireNonNull(shortName, ErrorMessage.get("custom_item_template.null_short_name"));
+        if (this.shortName.isEmpty())
+            throw new IllegalArgumentException(ErrorMessage.get("custom_item_template.empty_short_name"));
+
+        this.fullName = Objects.requireNonNull(fullName, ErrorMessage.get("custom_item_template.null_full_name"));
+        if (this.fullName.isEmpty())
+            throw new IllegalArgumentException(ErrorMessage.get("custom_item_template.empty_full_name"));
+
+        this.description = Objects.requireNonNull(description, ErrorMessage.get("custom_item_template.null_description"));
+        if (this.description.isEmpty())
+            throw new IllegalArgumentException(ErrorMessage.get("custom_item_template.empty_description"));
+
+        this.material = Objects.requireNonNull(material, ErrorMessage.get("custom_item_template.unknown_material"));
+
+        this.texture = Objects.requireNonNull(texture, ErrorMessage.get("custom_item_template.null_texture"));
     }
 
     public void addItemComponentTemplate(ItemComponentTemplate<? extends ItemComponentInstance> comp) {
@@ -78,10 +87,12 @@ public final class CustomItemTemplate implements Identifiable {
     public ItemStack createItemStack() {
         ItemStack item = new ItemStack(this.material);
 
-        item.setData(DataComponentTypes.CUSTOM_MODEL_DATA,
-                CustomModelData.customModelData()
-                .addString(this.texture)
-                .build());
+        if (!this.texture.isEmpty()) {
+            item.setData(DataComponentTypes.CUSTOM_MODEL_DATA,
+                    CustomModelData.customModelData()
+                            .addString(this.texture)
+                            .build());
+        }
 
         item.editPersistentDataContainer(pdc -> {
            pdc.set(NamespaceKeyManager.id(), PersistentDataType.INTEGER, this.id);
@@ -111,12 +122,16 @@ public final class CustomItemTemplate implements Identifiable {
     public static CustomItemTemplate fromMap(Map<?, ?> config, GlobalRegistry globalRegistry) {
         ItemComponentTemplateFactory factory = new ItemComponentTemplateFactory(globalRegistry);
 
+        String materialName = Objects.requireNonNull((String) config.get("material"), ErrorMessage.get("custom_item_template.null_material"));
+        if (materialName.isEmpty())
+            throw new IllegalArgumentException(ErrorMessage.get("custom_item_template.empty_material"));
+
         CustomItemTemplate template = new CustomItemTemplate(
                 (Integer) config.get("ID"),
                 (String) config.get("short_name"),
                 (String) config.get("full_name"),
                 (String) config.get("description"),
-                Material.getMaterial((String) config.get("material")),
+                Material.getMaterial(materialName),
                 (String) config.get("texture")
         );
 
@@ -126,14 +141,14 @@ public final class CustomItemTemplate implements Identifiable {
 
         List<?> compKeys = comps.keySet().stream().toList();
 
-        for (int i=0; i<=compKeys.size(); i++) {
+        for (int i=0; i<=compKeys.size()-1; i++) {
             if (!(compKeys.get(i) instanceof String key))
-                throw new IllegalArgumentException("Component name should be a string");
+                throw new IllegalArgumentException(ErrorMessage.get("custom_item_template.comp.invalid"));
 
             if (!factory.contains(key))
-                throw new IllegalArgumentException("Unknown component name");
+                throw new IllegalArgumentException(ErrorMessage.get("custom_item_template.comp.unknown"));
 
-            Map<?, ?> compConfig = (Map<?, ?>) config.get(key);
+            Map<?, ?> compConfig = (Map<?, ?>) comps.get(key);
 
             template.addItemComponentTemplate(factory.get(key, compConfig));
         }
