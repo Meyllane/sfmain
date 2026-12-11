@@ -25,4 +25,8 @@ public class ProfileMasterySpeEntity {
         this.masterySpecializationId = masterySpecializationId;
         this.profileMasteryEntity = profileMasteryEntity;
     }
+
+    public Integer getMasterySpecializationId() {
+        return masterySpecializationId;
+    }
 }

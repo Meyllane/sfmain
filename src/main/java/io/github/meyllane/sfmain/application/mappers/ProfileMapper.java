@@ -25,7 +25,10 @@ public class ProfileMapper implements Mapper<ProfileEntity, Profile>{
     public Profile toModel(ProfileEntity entity) {
         Species species = globalRegistry.get(Species.class).get(entity.getSpeciesId());
         if (species == null)
-            throw new IllegalArgumentException(ErrorMessage.get("registry.species.unknown"));
+            throw new IllegalArgumentException(String.format(
+                    ErrorMessage.get("registry.species.unknown_id"),
+                    entity.getSpeciesId()
+            ));
 
         Profile model = new Profile(entity.getId(), entity.getName(), entity.getAge(), entity.getDescription(), species);
         extractProfileTraits(entity, model);
@@ -36,15 +39,31 @@ public class ProfileMapper implements Mapper<ProfileEntity, Profile>{
     }
 
     private void extractProfileMastery(ProfileEntity entity, Profile model) {
-        Mastery mastery = globalRegistry.get(Mastery.class).get(entity.getProfileMasteryEntity().getMasteryId());
+        ProfileMasteryEntity masteryEntity = entity.getProfileMasteryEntity();
+
+        if (masteryEntity == null) return;
+
+        Mastery mastery = globalRegistry.get(Mastery.class).get(masteryEntity.getMasteryId());
+
         if (mastery == null)
-            throw new IllegalArgumentException(ErrorMessage.get("registry.mastery.unknown_id"));
+            throw new IllegalArgumentException(String.format(
+                    ErrorMessage.get("registry.mastery.unknown_id"),
+                    masteryEntity.getMasteryId()
+            ));
 
         model.setProfileMastery(new ProfileMastery(mastery, entity.getProfileMasteryEntity().getLevel()));
 
         //Handling ProfileMasterySpes
         Set<MasterySpecialization> masterySpe = entity.getProfileMasteryEntity().getProfileMasterySpeEntities().stream()
-                .map(s -> globalRegistry.get(MasterySpecialization.class).get(s.getId()))
+                .map(s -> {
+                    MasterySpecialization spe = globalRegistry.get(MasterySpecialization.class).get(s.getMasterySpecializationId());
+                    if (spe == null)
+                        throw new IllegalArgumentException(String.format(
+                                ErrorMessage.get("registry.mastery_spe.unknown_id"),
+                                s.getMasterySpecializationId()
+                        ));
+                    return spe;
+                })
                 .collect(Collectors.toSet());
 
         model.getProfileMastery().setMasterySpecializations(masterySpe);
@@ -56,7 +75,10 @@ public class ProfileMapper implements Mapper<ProfileEntity, Profile>{
                 .map(p -> {
                     Trait trait = globalRegistry.get(Trait.class).get(p.getTraitId());
                     if (trait == null)
-                        throw new IllegalArgumentException(ErrorMessage.get("registry.traitId.unknown"));
+                        throw new IllegalArgumentException(String.format(
+                                ErrorMessage.get("registry.trait.unknown_id"),
+                                p.getTraitId()
+                        ));
                     return new ProfileTrait(
                             trait,
                             p.getSpecialization()
@@ -72,8 +94,8 @@ public class ProfileMapper implements Mapper<ProfileEntity, Profile>{
                 .map(rs -> new ProfileRSInteraction(
                         globalRegistry.get(ResourceSpot.class).get(rs.getResourceSpotEntity().getId()),
                         rs.getNbInteraction(),
-                        rs.getLastInteractionDate()
-                ))
+                        rs.getLastInteractionDate())
+                )
                 .collect(Collectors.toSet());
 
         model.setProfileRSInteractions(interactions);

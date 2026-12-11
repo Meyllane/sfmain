@@ -10,7 +10,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.hibernate.SessionFactory;
 
 public class DatabaseFactory {
-    public static SessionFactory create(YamlConfiguration databaseConfig, SFMain plugin) throws IllegalStateException {
+    public static SessionFactory create(YamlConfiguration databaseConfig, ClassLoader loader) throws IllegalStateException {
         String url = databaseConfig.getString("url");
         String user = databaseConfig.getString("user");
         String password = databaseConfig.getString("password");
@@ -19,10 +19,10 @@ public class DatabaseFactory {
         if (password == null) throw new IllegalStateException(ErrorMessage.get("database_factory.invalid_password"));
         if (url == null || url.isEmpty()) throw new IllegalStateException(ErrorMessage.get("database_factory.invalid_url"));
 
-        return create(url, user, password, plugin);
+        return create(url, user, password, loader);
     }
 
-    public static SessionFactory create(String url, String username, String password, SFMain plugin) {
+    public static SessionFactory create(String url, String username, String password, ClassLoader loader) {
         HikariConfig config = new HikariConfig();
 
         config.setUsername(username);
@@ -31,8 +31,7 @@ public class DatabaseFactory {
 
         HikariDataSource source = new HikariDataSource(config);
 
-        FlywayMigrator migrator = new FlywayMigrator(plugin);
-        migrator.migrate(source);
+        FlywayMigrator.migrate(loader, source);
         return HibernateUtil.buildSessionFactory(source);
     }
 }

@@ -49,7 +49,7 @@ public class SFMain extends JavaPlugin {
     public void onEnable() {
         configRegistry = new ConfigRegistry(this.getDataFolder(), ConfigFiles.files, s -> saveResource(s, false));
 
-        sessionFactory = DatabaseFactory.create(configRegistry.get(SessionFactory.class), this);
+        sessionFactory = DatabaseFactory.create(configRegistry.get(SessionFactory.class), this.getClassLoader());
 
         initGlobalRegistry();
         NamespaceKeyManager.init(this);

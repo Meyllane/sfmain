@@ -94,10 +94,6 @@ public final class CustomItemTemplate implements Identifiable {
                             .build());
         }
 
-        item.editPersistentDataContainer(pdc -> {
-           pdc.set(NamespaceKeyManager.id(), PersistentDataType.INTEGER, this.id);
-        });
-
         return item;
     }
 

@@ -13,6 +13,7 @@ import java.util.List;
 
 public final class CustomItemInstance {
     private final String DESC_COLOR = "#8FAFBA";
+
     private final CustomItemTemplate customItemTemplate;
     private final Quality quality;
     private final List<ItemComponentInstance> components = new ArrayList<>();
@@ -42,7 +43,8 @@ public final class CustomItemInstance {
 
     public void write() {
         itemStack.editPersistentDataContainer(pdc -> {
-           pdc.set(NamespaceKeyManager.quality(), PersistentDataType.INTEGER, quality.id());
+            pdc.set(NamespaceKeyManager.id(), PersistentDataType.INTEGER, this.customItemTemplate.getId());
+            pdc.set(NamespaceKeyManager.quality(), PersistentDataType.INTEGER, quality.id());
         });
 
         editItemMeta();

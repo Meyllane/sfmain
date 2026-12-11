@@ -115,6 +115,10 @@ public class ProfileEntity {
         this.profileRSInteractionEntities = profileRSInteractionEntities;
     }
 
+    public void setProfileMasteryEntity(ProfileMasteryEntity profileMasteryEntity) {
+        this.profileMasteryEntity = profileMasteryEntity;
+    }
+
     @Override
     public boolean equals(Object obj) {
         return obj.getClass() == this.getClass() && ((ProfileEntity) obj).id.equals(id);

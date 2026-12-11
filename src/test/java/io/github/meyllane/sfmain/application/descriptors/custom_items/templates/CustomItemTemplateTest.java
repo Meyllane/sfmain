@@ -5,12 +5,16 @@ import io.github.meyllane.sfmain.SFMain;
 import io.github.meyllane.sfmain.TestSFMain;
 import io.github.meyllane.sfmain.application.descriptors.MasterySpecialization;
 import io.github.meyllane.sfmain.application.descriptors.Quality;
+import io.github.meyllane.sfmain.application.descriptors.custom_items.InstanceContext;
 import io.github.meyllane.sfmain.application.descriptors.custom_items.NamespaceKeyManager;
 import io.github.meyllane.sfmain.application.descriptors.custom_items.instances.CustomItemInstance;
 import io.github.meyllane.sfmain.application.descriptors.custom_items.instances.ToolComponentInstance;
 import io.github.meyllane.sfmain.application.registries.GlobalRegistry;
 import io.github.meyllane.sfmain.application.registries.Registry;
 import io.github.meyllane.sfmain.errors.ErrorMessage;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
@@ -25,6 +29,7 @@ import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -119,13 +124,39 @@ class CustomItemTemplateTest {
     @Test
     @DisplayName("Reads from an ItemStack")
     void read() {
-        fail();
+        baseInput.put("components", components);
+        CustomItemTemplate template = CustomItemTemplate.fromMap(baseInput, globalRegistry);
+
+        CustomItemInstance instance = template.createDefault(new InstanceContext(quality));
+        ItemStack item = instance.getItemStack();
+
+        CustomItemInstance read = template.read(item, quality);
+
+        assertEquals(quality, read.getQuality());
+        assertEquals(item, read.getItemStack());
     }
 
     @Test
     @DisplayName("Creates a default ItemStack")
     void createDefault() {
-        fail();
+        baseInput.put("components", components);
+        CustomItemTemplate template = CustomItemTemplate.fromMap(baseInput, globalRegistry);
+
+        CustomItemInstance instance = template.createDefault(new InstanceContext(quality));
+        ItemStack item = instance.getItemStack();
+
+        List<Component> lore = item.lore();
+
+        assertEquals(1, item.getPersistentDataContainer().get(NamespaceKeyManager.id(), PersistentDataType.INTEGER));
+        assertEquals(5, item.getPersistentDataContainer().get(NamespaceKeyManager.quality(), PersistentDataType.INTEGER));
+        assertEquals(60, item.getData(DataComponentTypes.MAX_DAMAGE));
+        assertEquals(
+                "[Test Item]",
+                PlainTextComponentSerializer.plainText().serialize(item.displayName())
+        );
+        assertEquals("Test description", PlainTextComponentSerializer.plainText().serialize(lore.get(0)));
+        assertEquals("ID: 1", PlainTextComponentSerializer.plainText().serialize(lore.get(1)));
+        assertEquals("Qualité: Base", PlainTextComponentSerializer.plainText().serialize(lore.get(2)));
     }
 
     @DisplayName("Fails when the base inputs are invalid")

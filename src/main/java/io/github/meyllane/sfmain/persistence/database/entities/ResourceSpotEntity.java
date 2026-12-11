@@ -44,6 +44,10 @@ public class ResourceSpotEntity {
 
     public ResourceSpotEntity() {}
 
+    public ResourceSpotEntity(Integer id) {
+        this.id = id;
+    }
+
     public ResourceSpotEntity(String name, Integer xCoord, Integer yCoord, Integer zCoord, String worldUUID,
                               Integer customItemId, Integer qualityId, Integer maxInteraction, Integer masterySpecializationId) {
         this.name = name;

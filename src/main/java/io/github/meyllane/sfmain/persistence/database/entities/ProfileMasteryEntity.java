@@ -2,6 +2,7 @@ package io.github.meyllane.sfmain.persistence.database.entities;
 
 import jakarta.persistence.*;
 
+import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
 
@@ -23,12 +24,18 @@ public class ProfileMasteryEntity {
     private int level;
 
     @OneToMany(mappedBy = ProfileMasterySpeEntity_.PROFILE_MASTERY_ENTITY, cascade = {CascadeType.PERSIST, CascadeType.REMOVE}, orphanRemoval = true)
-    private Set<ProfileMasterySpeEntity> profileMasterySpeEntities;
+    private Set<ProfileMasterySpeEntity> profileMasterySpeEntities = new HashSet<>();
 
     public ProfileMasteryEntity() {}
 
     public ProfileMasteryEntity(ProfileEntity profile) {
         this.profile = profile;
+    }
+
+    public ProfileMasteryEntity(ProfileEntity profile, Integer masteryId, int level) {
+        this.profile = profile;
+        this.masteryId = masteryId;
+        this.level = level;
     }
 
     public Set<ProfileMasterySpeEntity> getProfileMasterySpeEntities() {

@@ -70,13 +70,12 @@ public class ProfileRSInteractionEntity {
 
     @Override
     public boolean equals(Object o) {
-        if (o == null || getClass() != o.getClass()) return false;
-        ProfileRSInteractionEntity that = (ProfileRSInteractionEntity) o;
-        return Objects.equals(id, that.id);
+        if (!(o instanceof ProfileRSInteractionEntity that)) return false;
+        return Objects.equals(id, that.id) && Objects.equals(profile, that.profile) && Objects.equals(resourceSpotEntity, that.resourceSpotEntity);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(id);
+        return Objects.hash(id, profile, resourceSpotEntity);
     }
 }
