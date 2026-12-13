@@ -35,8 +35,8 @@ CREATE TABLE profile_mastery(
 
 CREATE TABLE profile_mastery_specialization(
     ID BIGINT PRIMARY KEY AUTO_INCREMENT,
-    profile_ID BIGINT,
-    FOREIGN KEY (profile_ID) REFERENCES profile(ID),
+    profile_mastery_ID BIGINT,
+    FOREIGN KEY (profile_mastery_ID) REFERENCES profile_mastery(ID),
     specialization_ID INT
 );
 
