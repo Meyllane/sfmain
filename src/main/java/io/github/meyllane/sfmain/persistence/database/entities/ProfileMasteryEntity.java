@@ -51,7 +51,7 @@ public class ProfileMasteryEntity {
     }
 
     public void setProfileMasterySpeEntities(Set<ProfileMasterySpeEntity> profileMasterySpeEntities) {
-        this.profileMasterySpeEntities = profileMasterySpeEntities;
+        this.profileMasterySpeEntities = new HashSet<>(profileMasterySpeEntities);
     }
 
     public Integer getId() {
@@ -77,6 +77,6 @@ public class ProfileMasteryEntity {
 
     @Override
     public int hashCode() {
-        return Objects.hash(id);
+        return Objects.hash(masteryId, level);
     }
 }

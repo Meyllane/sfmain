@@ -13,8 +13,8 @@ public class ProfileMastery {
     private int level;
     private Set<MasterySpecialization> masterySpecializations = new HashSet<>();
 
-    public ProfileMastery(Mastery masteryElement, int level) {
-        this.mastery = masteryElement;
+    public ProfileMastery(Mastery mastery, int level) {
+        this.mastery = mastery;
         this.level = level;
     }
 

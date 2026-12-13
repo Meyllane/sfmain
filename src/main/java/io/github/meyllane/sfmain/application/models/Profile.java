@@ -89,7 +89,7 @@ public class Profile implements Identifiable {
     }
 
     public void setProfileTraits(Set<ProfileTrait> traits) {
-        profileTraits = traits;
+        profileTraits = new HashSet<>(traits);
     }
 
     public void setName(String name) {
@@ -109,7 +109,7 @@ public class Profile implements Identifiable {
     }
 
     public void setProfileRSInteractions(Set<ProfileRSInteraction> profileRSInteractions) {
-        this.profileRSInteractions = profileRSInteractions;
+        this.profileRSInteractions = new HashSet<>(profileRSInteractions);
     }
 
     public void addProfileRSInteraction(ProfileRSInteraction prs) {

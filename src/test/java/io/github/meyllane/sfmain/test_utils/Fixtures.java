@@ -137,4 +137,6 @@ public class Fixtures {
     }
 
     public List<ResourceSpot> resourceSpots() { return resourceSpots;}
+
+    public List<CustomItemTemplate> itemTemplates() { return itemTemplates;}
 }

@@ -6,6 +6,7 @@ import io.github.meyllane.sfmain.TestSFMain;
 import io.github.meyllane.sfmain.application.descriptors.*;
 import io.github.meyllane.sfmain.application.descriptors.custom_items.templates.CustomItemTemplate;
 import io.github.meyllane.sfmain.application.models.Profile;
+import io.github.meyllane.sfmain.application.models.ProfileMastery;
 import io.github.meyllane.sfmain.application.models.ProfileRSInteraction;
 import io.github.meyllane.sfmain.application.models.ProfileTrait;
 import io.github.meyllane.sfmain.application.registries.GlobalRegistry;
@@ -13,7 +14,9 @@ import io.github.meyllane.sfmain.errors.ErrorMessage;
 import io.github.meyllane.sfmain.persistence.database.entities.*;
 import io.github.meyllane.sfmain.test_utils.Fixtures;
 import org.bukkit.Location;
-import org.bukkit.WorldCreator;
+import org.bukkit.World;
+import org.hibernate.Session;
+import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -22,7 +25,7 @@ import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
 
 import java.time.LocalDateTime;
-import java.util.Date;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -30,19 +33,22 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ProfileMapperTest {
     ServerMock server;
-    SFMain plugin;
+    TestSFMain plugin;
     Fixtures fixtures;
     GlobalRegistry globalRegistry;
     ProfileMapper mapper;
+    SessionFactory sessionFactory;
 
     @BeforeEach
     void setUp() {
         server = MockBukkit.mock();
+        World world = server.addSimpleWorld("test");
         MockCommandAPIPlugin.load();
         plugin = MockBukkit.load(TestSFMain.class);
 
-        server.createWorld(WorldCreator.name("test"));
-        Location loc = new Location(server.getWorld("test"), 0, 0, 0);
+        sessionFactory = plugin.getSessionFactory();
+
+        Location loc = new Location(world, 0, 0, 0);
 
         fixtures = new Fixtures();
 
@@ -51,17 +57,31 @@ class ProfileMapperTest {
         fixtures.createMasterySpecialization();
 
         Mastery mastery = fixtures.createMastery();
+        fixtures.createMastery();
         mastery.setSpecializations(Set.of(spe));
+        fixtures.createTrait();
         fixtures.createTrait();
         fixtures.createTrait();
         Quality quality = fixtures.createQuality();
         CustomItemTemplate template = fixtures.createCustomItemTemplate();
         fixtures.createResourceSpot(loc, template, quality, spe);
-        fixtures.createResourceSpot(new Location(server.getWorld("test"), 1, 1, 1), template, quality, spe);
+        fixtures.createResourceSpot(new Location(world, 1, 1, 1), template, quality, spe);
 
         globalRegistry = fixtures.createGlobalRegistry();
 
         mapper = new ProfileMapper(globalRegistry);
+
+        sessionFactory.inTransaction(session -> {
+            ResourceSpotMapper rsMapper = new ResourceSpotMapper(globalRegistry, server);
+            ResourceSpotEntity rsEntity = new ResourceSpotEntity();
+            rsMapper.updateEntity(
+                    session,
+                    rsEntity,
+                    fixtures.resourceSpots().getFirst()
+            );
+            session.persist(rsEntity);
+            session.flush();
+        });
     }
 
     @AfterEach
@@ -141,7 +161,12 @@ class ProfileMapperTest {
     @Test
     @DisplayName("Maps to a model with ResourceSpotInteraction")
     void toModelRSInteraction() {
-        ProfileEntity entity = createBaseEntity();
+        ProfileEntity entity = plugin.getSessionFactory().fromTransaction(session -> {
+            ProfileEntity newEntity = createBaseEntity();
+            session.persist(newEntity);
+            session.flush();
+            return newEntity;
+        });
 
         ResourceSpotEntity rsEntity1 = new ResourceSpotEntity(1);
         ResourceSpotEntity rsEntity2 = new ResourceSpotEntity(2);
@@ -149,8 +174,8 @@ class ProfileMapperTest {
         LocalDateTime time = LocalDateTime.now();
 
         entity.setProfileRSInteractionEntities(Set.of(
-                new ProfileRSInteractionEntity(entity, rsEntity1, 1, time),
-                new ProfileRSInteractionEntity(entity, rsEntity2, 10, time)
+                new ProfileRSInteractionEntity(1, entity, rsEntity1, 1, time),
+                new ProfileRSInteractionEntity(2, entity, rsEntity2, 10, time)
         ));
 
         Profile model = mapper.toModel(entity);
@@ -224,6 +249,205 @@ class ProfileMapperTest {
         );
     }
 
+    @Test
+    @DisplayName("Updates an Entity")
+    void updateEntityBasic() {
+        Profile profile = createBaseModel();
+        ProfileEntity entity = new ProfileEntity();
+
+        plugin.getSessionFactory().inTransaction(session -> {
+            mapper.updateEntity(session, entity, profile);
+            session.persist(entity);
+            session.flush();
+            ProfileEntity fromDB = getFromDB(session, 1);
+
+            assertEquals(profile.getName(), fromDB.getName());
+            assertEquals(profile.getAge(), fromDB.getAge());
+            assertEquals(profile.getDescription(), fromDB.getDescription());
+            assertEquals(profile.getSpecies().id(), fromDB.getSpeciesId());
+            assertEquals(0, fromDB.getProfileTraitEntities().size());
+            assertEquals(0, fromDB.getProfileRSInteractionEntities().size());
+            assertNull(fromDB.getProfileMasteryEntity());
+        });
+    }
+
+    @Test
+    @DisplayName("Updates an Entity's Traits when there were none before")
+    void updateEntityTraitsNew() {
+        Profile model = createBaseModel();
+        model.setProfileTraits(Set.of(
+                new ProfileTrait(fixtures.traits().getFirst(), ""),
+                new ProfileTrait(fixtures.traits().get(1), "TestSpe")
+        ));
+
+        ProfileEntity entity = new ProfileEntity();
+
+        plugin.getSessionFactory().inTransaction(session -> {
+            mapper.updateEntity(session, entity, model);
+            session.persist(entity);
+            session.flush();
+
+            ProfileEntity fromDB = getFromDB(session, 1);
+
+            Set<ProfileTraitEntity> entityTraits = fromDB.getProfileTraits();
+
+            assertEquals(2, fromDB.getProfileTraitEntities().size());
+            assertTrue(entityTraits.contains(new ProfileTraitEntity(1, "", fromDB)));
+            assertTrue(entityTraits.contains(new ProfileTraitEntity(2, "TestSpe", fromDB)));
+        });
+    }
+
+    @Test
+    @DisplayName("Updates an Entity's Traits when there were some before")
+    void updateEntityTraits() {
+        ProfileEntity entity = createBaseEntity();
+        entity.setProfileTraitEntities(Set.of(
+                new ProfileTraitEntity(1, "", entity),
+                new ProfileTraitEntity(2, "TestSpe", entity)
+        ));
+
+        plugin.getSessionFactory().inTransaction(session -> {
+            session.persist(entity);
+            session.flush();
+
+            Profile model = createBaseModel();
+            model.setProfileTraits(Set.of(
+                    new ProfileTrait(fixtures.traits().get(1), "NewTestSpe"),
+                    new ProfileTrait(fixtures.traits().get(2), "")
+            ));
+
+            mapper.updateEntity(session, entity, model);
+            session.flush();
+
+            ProfileEntity fromDB = getFromDB(session, 1);
+
+            Set<ProfileTraitEntity> dbTraits = fromDB.getProfileTraits();
+
+            assertEquals(2, dbTraits.size());
+            assertFalse(dbTraits.contains(new ProfileTraitEntity(1, "", entity)));
+            assertTrue(dbTraits.contains(new ProfileTraitEntity(2, "NewTestSpe", entity)));
+            assertTrue(dbTraits.contains(new ProfileTraitEntity(3, "", entity)));
+        });
+    }
+
+    @Test
+    @DisplayName("Updates an Entity's Mastery when there was none before")
+    void updateEntityMasteryNew() {
+        ProfileEntity entity = new ProfileEntity();
+
+        Profile model = createBaseModel();
+        model.setProfileMastery(new ProfileMastery(fixtures.masteries().getFirst(), 1));
+
+        plugin.getSessionFactory().inTransaction(session -> {
+            mapper.updateEntity(session, entity, model);
+            session.persist(entity);
+            session.flush();
+
+            ProfileEntity fromDB = getFromDB(session, 1);
+
+            assertEquals(fixtures.masteries().getFirst().getId(), fromDB.getProfileMasteryEntity().getMasteryId());
+            assertEquals(1, fromDB.getProfileMasteryEntity().getLevel());
+            assertEquals(0, fromDB.getProfileMasteryEntity().getProfileMasterySpeEntities().size());
+        });
+    }
+
+    @Test
+    @DisplayName("Updates an Entity's Mastery's level with no other changes")
+    void updateEntityMasteryLevel() {
+        ProfileEntity entity = new ProfileEntity();
+        ProfileMasteryEntity masteryEntity = new ProfileMasteryEntity(entity, 1, 1);
+        masteryEntity.setProfileMasterySpeEntities(Set.of(
+                new ProfileMasterySpeEntity(1, masteryEntity)
+        ));
+        entity.setProfileMasteryEntity(masteryEntity);
+
+        Profile model = createBaseModel();
+        ProfileMastery profileMastery = new ProfileMastery(fixtures.masteries().getFirst(), 3);
+        profileMastery.setMasterySpecializations(Set.of(fixtures.masterySpecializations().getFirst()));
+        model.setProfileMastery(profileMastery);
+
+        plugin.getSessionFactory().inTransaction(session -> {
+            mapper.updateEntity(session, entity, model);
+            session.persist(entity);
+            session.flush();
+
+            ProfileEntity fomDB = getFromDB(session, 1);
+
+            assertEquals(1, fomDB.getProfileMasteryEntity().getMasteryId());
+            assertEquals(3, fomDB.getProfileMasteryEntity().getLevel());
+            assertEquals(1, fomDB.getProfileMasteryEntity().getProfileMasterySpeEntities().size());
+            List<ProfileMasterySpeEntity> masterySpeEntities = new ArrayList<>(fomDB.getProfileMasteryEntity().getProfileMasterySpeEntities());
+            assertEquals(masterySpeEntities.getFirst().getMasterySpecializationId(), fixtures.masterySpecializations().get(0).getId());
+        });
+    }
+
+    @Test
+    @DisplayName("Changing the Mastery resets the MasterySpecializations")
+    void resetSpeOnMasteryChange() {
+        ProfileEntity entity = new ProfileEntity();
+        ProfileMasteryEntity masteryEntity = new ProfileMasteryEntity(entity, 1, 1);
+        masteryEntity.setProfileMasterySpeEntities(Set.of(
+                new ProfileMasterySpeEntity(1, masteryEntity)
+        ));
+
+        Profile model = createBaseModel();
+        ProfileMastery mastery = new ProfileMastery(fixtures.masteries().get(1), 2);
+        model.setProfileMastery(mastery);
+
+        plugin.getSessionFactory().inTransaction(session -> {
+            mapper.updateEntity(session, entity, model);
+            session.persist(entity);
+            session.flush();
+
+            ProfileEntity fromDB = getFromDB(session, 1);
+
+            assertEquals(0, fromDB.getProfileMasteryEntity().getProfileMasterySpeEntities().size());
+            assertEquals(2, fromDB.getProfileMasteryEntity().getMasteryId());
+            assertEquals(2, fromDB.getProfileMasteryEntity().getLevel());
+        });
+    }
+
+    @Test
+    @DisplayName("Updates an Entity's MasterySpecializations")
+    void updateEntityMasterySpe() {
+        ProfileEntity entity = createBaseEntity();
+        ProfileMasteryEntity masteryEntity = new ProfileMasteryEntity(entity, 1, 1);
+        masteryEntity.setProfileMasterySpeEntities(Set.of(
+                new ProfileMasterySpeEntity(1, masteryEntity) //ID: 1
+        ));
+        entity.setProfileMasteryEntity(masteryEntity);
+
+        Profile model = createBaseModel();
+        ProfileMastery mastery = new ProfileMastery(fixtures.masteries().getFirst(), 1);
+        mastery.setMasterySpecializations(Set.of(
+                fixtures.masterySpecializations().get(1) //ID: 2
+        ));
+        model.setProfileMastery(mastery);
+
+        plugin.getSessionFactory().inTransaction(session -> {
+            mapper.updateEntity(session, entity, model);
+            session.persist(entity);
+            session.flush();
+
+            ProfileEntity fromDB = getFromDB(session, 1);
+
+            ProfileMasteryEntity me = fromDB.getProfileMasteryEntity();
+
+            assertEquals(1, me.getMasteryId());
+            assertEquals(1, me.getProfileMasterySpeEntities().size());
+            assertTrue(me.getProfileMasterySpeEntities().contains(new ProfileMasterySpeEntity(2, me)));
+            assertFalse(me.getProfileMasterySpeEntities().contains(new ProfileMasterySpeEntity(1, me)));
+        });
+    }
+
+    ProfileEntity getFromDB(Session session, Integer ID) {
+        return session.createSelectionQuery("FROM ProfileEntity where ID = ?1", ProfileEntity.class)
+                .setParameter(1, ID)
+                .setHint("jakarta.persistence.fetchgraph", session.getEntityGraph("full-profile"))
+                .getResultList()
+                .getFirst();
+    }
+
     ProfileEntity createBaseEntity() {
         ProfileEntity entity = new ProfileEntity();
         entity.setName("TestName");
@@ -232,5 +456,15 @@ class ProfileMapperTest {
         entity.setSpeciesId(fixtures.species().getFirst().id());
 
         return entity;
+    }
+
+    Profile createBaseModel() {
+        return new Profile(
+                1,
+                "TestProfile",
+                100,
+                "Test Description",
+                fixtures.species().getFirst()
+        );
     }
 }

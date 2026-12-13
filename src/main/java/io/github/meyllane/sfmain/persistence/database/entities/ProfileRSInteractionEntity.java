@@ -36,6 +36,14 @@ public class ProfileRSInteractionEntity {
         this.lastInteractionDate = lastInteractionDate;
     }
 
+    public ProfileRSInteractionEntity(Integer id, ProfileEntity profile, ResourceSpotEntity resourceSpotEntity, int nbInteraction, LocalDateTime lastInteractionDate) {
+        this.id = id;
+        this.profile = profile;
+        this.resourceSpotEntity = resourceSpotEntity;
+        this.nbInteraction = nbInteraction;
+        this.lastInteractionDate = lastInteractionDate;
+    }
+
     public Integer getId() {
         return id;
     }

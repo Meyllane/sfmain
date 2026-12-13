@@ -108,11 +108,11 @@ public class ProfileEntity {
     }
 
     public void setProfileTraitEntities(Set<ProfileTraitEntity> profileTraitEntities) {
-        this.profileTraitEntities = profileTraitEntities;
+        this.profileTraitEntities = new HashSet<>(profileTraitEntities);
     }
 
     public void setProfileRSInteractionEntities(Set<ProfileRSInteractionEntity> profileRSInteractionEntities) {
-        this.profileRSInteractionEntities = profileRSInteractionEntities;
+        this.profileRSInteractionEntities = new HashSet<>(profileRSInteractionEntities);
     }
 
     public void setProfileMasteryEntity(ProfileMasteryEntity profileMasteryEntity) {

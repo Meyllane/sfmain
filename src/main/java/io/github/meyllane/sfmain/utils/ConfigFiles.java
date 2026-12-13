@@ -17,6 +17,6 @@ public class ConfigFiles {
             Quality.class, "qualities.yml",
             Species.class, "species.yml",
             Trait.class, "traits.yml",
-            SessionFactory.class, "database.yml"
+            HikariDataSource.class, "database.yml"
     );
 }

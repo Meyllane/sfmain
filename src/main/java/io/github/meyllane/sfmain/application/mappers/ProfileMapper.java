@@ -10,8 +10,7 @@ import io.github.meyllane.sfmain.errors.ErrorMessage;
 import io.github.meyllane.sfmain.persistence.database.entities.*;
 import jakarta.persistence.EntityManager;
 
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -117,53 +116,77 @@ public class ProfileMapper implements Mapper<ProfileEntity, Profile>{
     }
 
     private void updateProfileMastery(ProfileEntity entity, Profile model) {
+        if (model.getProfileMastery() == null) return;
+
+        if (entity.getProfileMasteryEntity() == null) {
+            entity.setProfileMasteryEntity(new ProfileMasteryEntity(
+                    entity,
+                    model.getProfileMastery().getMastery().getId(),
+                    model.getProfileMastery().getLevel())
+            );
+            return;
+        }
+
         ProfileMasteryEntity profileMasteryEntity = entity.getProfileMasteryEntity();
+
+        if (!Objects.equals(profileMasteryEntity.getMasteryId(), model.getProfileMastery().getMastery().getId())) {
+            profileMasteryEntity.getProfileMasterySpeEntities().clear();
+        } else {
+            Map<Integer, MasterySpecialization> wanted = model.getProfileMastery().getMasterySpecializations().stream()
+                            .collect(Collectors.toMap(MasterySpecialization::getId, Function.identity()));
+
+            Set<ProfileMasterySpeEntity> spes = entity.getProfileMasteryEntity().getProfileMasterySpeEntities();
+
+            spes.removeIf(spe -> !wanted.containsKey(spe.getMasterySpecializationId()));
+
+            Map<Integer, ProfileMasterySpeEntity> existing = spes.stream()
+                            .collect(Collectors.toMap(ProfileMasterySpeEntity::getMasterySpecializationId, Function.identity()));
+
+            wanted.forEach((key, value) -> {
+                if (!existing.containsKey(key))
+                    spes.add(new ProfileMasterySpeEntity(value.id(), profileMasteryEntity));
+            });
+        }
 
         profileMasteryEntity.setMasteryId(model.getProfileMastery().getMastery().getId());
         profileMasteryEntity.setLevel(model.getProfileMastery().getLevel());
-        profileMasteryEntity.setProfileMasterySpeEntities(model.getProfileMastery().getMasterySpecializations()
-                .stream()
-                .map(ms -> new ProfileMasterySpeEntity(ms.id(), profileMasteryEntity))
-                .collect(Collectors.toSet())
-        );
     }
 
     private void updateProfileTraitEntities(ProfileEntity entity, Profile model) {
-        Map<Integer, ProfileTrait> modelProfileTraits = model.getProfileTraits().stream()
+        Map<Integer, ProfileTrait> wanted = model.getProfileTraits().stream()
                 .collect(Collectors.toMap(p -> p.getTrait().getId(), Function.identity()));
 
-        Set<ProfileTraitEntity> entityProfileTraits = entity.getProfileTraits();
+        Set<ProfileTraitEntity> traits = entity.getProfileTraitEntities();
 
-        entityProfileTraits.removeIf(pt -> !modelProfileTraits.containsKey(pt.getTraitId()));
+        traits.removeIf(pt -> !wanted.containsKey(pt.getTraitId()));
 
-        Map<Integer, ProfileTraitEntity> entityMap = entityProfileTraits.stream()
-                        .collect(Collectors.toMap(ProfileTraitEntity::getTraitId, Function.identity()));
+        Map<Integer, ProfileTraitEntity> existing = traits.stream()
+                .collect(Collectors.toMap(ProfileTraitEntity::getTraitId, Function.identity()));
 
-        modelProfileTraits.forEach((key, value) -> {
-            if (entityMap.containsKey(key)) {
-                entityMap.get(key).setSpecialization(value.getSpecialization());
+        wanted.forEach((traitId, value) -> {
+            ProfileTraitEntity current = existing.get(traitId);
+            if (current != null) {
+                current.setSpecialization(value.getSpecialization());
             } else {
-                entityMap.put(key, new ProfileTraitEntity(value.getTrait().getId(), value.getSpecialization(), entity));
+                traits.add(new ProfileTraitEntity(traitId, value.getSpecialization(), entity));
             }
         });
-
-        entity.setProfileTraitEntities((Set<ProfileTraitEntity>) entityMap.values());
     }
 
     private void updateProfileRSInteractionEntities(ProfileEntity entity, Profile model, EntityManager em) {
-        Map<Integer, ProfileRSInteractionEntity> rsEntity = entity.getProfileRSInteractionEntities().stream()
-                .collect(Collectors.toMap(rs -> rs.getResourceSpotEntity().getId(), Function.identity()));
-
-        Map<Integer, ProfileRSInteraction> rsModel = model.getProfileRSInteractions().stream()
+        Map<Integer, ProfileRSInteraction> wanted = model.getProfileRSInteractions().stream()
                 .collect(Collectors.toMap(rs -> rs.getResourceSpot().getId(), Function.identity()));
 
-        rsModel.forEach((key, value) -> {
-            if (rsEntity.containsKey(key)) {
-                ProfileRSInteractionEntity prs = rsEntity.get(key);
+        Map<Integer, ProfileRSInteractionEntity> existing = entity.getProfileRSInteractionEntities().stream()
+                .collect(Collectors.toMap(rs -> rs.getResourceSpotEntity().getId(), Function.identity()));
+
+        wanted.forEach((key, value) -> {
+            if (existing.containsKey(key)) {
+                ProfileRSInteractionEntity prs = existing.get(key);
                 prs.setNbInteraction(value.getNbInteraction());
                 prs.setLastInteractionDate(value.getLastInteractionDate());
             } else {
-                rsEntity.put(value.getResourceSpot().getId(), new ProfileRSInteractionEntity(
+                existing.put(value.getResourceSpot().getId(), new ProfileRSInteractionEntity(
                         entity,
                         em.getReference(ResourceSpotEntity.class, value.getResourceSpot().getId()),
                         value.getNbInteraction(),
@@ -171,7 +194,5 @@ public class ProfileMapper implements Mapper<ProfileEntity, Profile>{
                 ));
             }
         });
-
-        entity.setProfileRSInteractionEntities((Set<ProfileRSInteractionEntity>) rsEntity.values());
     }
 }
