@@ -24,14 +24,11 @@ import io.github.meyllane.sfmain.application.commands.ResourceSpotCommand;
 import io.github.meyllane.sfmain.application.commands.UserCommand;
 import io.github.meyllane.sfmain.events.PlayerInteractRSEventListener;
 import io.github.meyllane.sfmain.events.PlayerJoinEventListener;
-import io.github.meyllane.sfmain.persistence.database.FlywayMigrator;
-import io.github.meyllane.sfmain.persistence.database.HibernateUtil;
 import io.github.meyllane.sfmain.persistence.database.entities.ProfileEntity;
 import io.github.meyllane.sfmain.persistence.database.entities.ResourceSpotEntity;
 import io.github.meyllane.sfmain.persistence.database.entities.UserEntity;
 import io.github.meyllane.sfmain.persistence.database.repositories.Repository;
 import io.github.meyllane.sfmain.utils.ConfigFiles;
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.hibernate.SessionFactory;
 
@@ -41,6 +38,7 @@ import java.util.function.Consumer;
 public class SFMain extends JavaPlugin {
     private ConfigRegistry configRegistry;
     private final GlobalRegistry globalRegistry = new GlobalRegistry();
+    private HikariDataSource source;
     private final HashMap<Class<?>, Repository<?, ?>> repositoryMap = new HashMap<>();
 
     protected SessionFactory sessionFactory;
@@ -48,8 +46,9 @@ public class SFMain extends JavaPlugin {
     @Override
     public void onEnable() {
         configRegistry = new ConfigRegistry(this.getDataFolder(), ConfigFiles.files, s -> saveResource(s, false));
+        source = DatabaseFactory.createDataSource(configRegistry.get(HikariDataSource.class));
 
-        sessionFactory = DatabaseFactory.create(configRegistry.get(SessionFactory.class), this.getClassLoader());
+        sessionFactory = DatabaseFactory.createSessionFactory(source, this.getClassLoader());
 
         initGlobalRegistry();
         NamespaceKeyManager.init(this);
@@ -184,6 +183,7 @@ public class SFMain extends JavaPlugin {
     @Override
     public void onDisable() {
         sessionFactory.close();
+        source.close();
     }
 
     private <T extends Identifiable> Registry<T> registryOf(String name, Consumer<Registry<T>> consumer) {
