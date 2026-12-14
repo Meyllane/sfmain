@@ -9,6 +9,7 @@ import io.github.meyllane.sfmain.test_utils.Fixtures;
 import org.bukkit.Location;
 import org.bukkit.WorldCreator;
 import org.hibernate.SessionFactory;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -20,9 +21,11 @@ import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
 
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.*;
 
 class ResourceSpotMapperTest {
     ServerMock server;
@@ -60,78 +63,99 @@ class ResourceSpotMapperTest {
     @Test
     @DisplayName("Maps an entity to a model")
     void toModel() {
-        ResourceSpotEntity entity = createEntity();
+        ResourceSpotEntity entity = createEntity(1);
+        ResourceSpot mapped = mapper.toModel(entity);
+        ResourceSpot expected = createModel();
 
-        ResourceSpot spot = mapper.toModel(entity);
-
-        assertEquals(1, spot.getId());
-        assertEquals(new Location(server.getWorld("testWorld"), 1, 2, 3), spot.getLocation());
-        assertEquals("testRS", spot.getName());
-        assertEquals(fixtures.qualities().getFirst(), spot.getQuality());
-        assertEquals(fixtures.itemTemplates().getFirst(), spot.getItemTemplate());
-        assertEquals(fixtures.masterySpecializations().getFirst(), spot.getMasterySpecialization());
-        assertEquals(20, spot.getMaxInteraction());
+        assertThat(mapped).hasNoNullFieldsOrProperties();
+        assertThat(mapped)
+                .usingRecursiveComparison()
+                .isEqualTo(expected);
     }
 
     @DisplayName("Should correctly map to a model when specific parameters authorized to be null are null")
     @ParameterizedTest(name = "When {0} is null")
     @MethodSource("nullProviderEntity")
-    void toModelWhenParameterNull(String key, Consumer<ResourceSpotEntity> consumer) {
-        ResourceSpotEntity entity = createEntity();
+    void toModelWhenParameterNull(NullCaseEntity nullCase) {
+        ResourceSpotEntity entity = createEntity(1);
+        nullCase.consumer.accept(entity);
 
-        consumer.accept(entity);
+        ResourceSpot mapped = mapper.toModel(entity);
 
-        mapper.toModel(entity);
+        ResourceSpot expected = createModel();
+
+        assertTrue(nullCase.predicate.test(mapped));
+
+        assertThat(mapped)
+                .usingRecursiveComparison()
+                .ignoringFields(nullCase.name())
+                .isEqualTo(expected);
     }
 
     @Test
     @DisplayName("Updates entity")
     void updateEntity() {
         ResourceSpot model = createModel();
-        ResourceSpotEntity entity = new ResourceSpotEntity();
+        ResourceSpotEntity entity = createEntity(null);
 
-        sessionFactory.inTransaction(session -> mapper.updateEntity(session, entity, model));
+        ResourceSpot fromDB = sessionFactory.fromTransaction(session -> {
+            session.persist(entity);
+            session.flush();
 
-        assertEquals(1, entity.getxCoord());
-        assertEquals(2, entity.getyCoord());
-        assertEquals(3, entity.getzCoord());
-        assertEquals(server.getWorld("testWorld").getUID().toString(), entity.getWorldUUID());
-        assertEquals(1, entity.getCustomItemTemplateId());
-        assertEquals(20, entity.getMaxInteraction());
-        assertEquals(1, entity.getQualityId());
-        assertEquals(1, entity.getMasterySpecializationId());
+            mapper.updateEntity(session, entity, model);
+
+            session.flush();
+
+            return mapper.toModel(session.find(ResourceSpotEntity.class, 1));
+        });
+
+        assertThat(fromDB)
+                .usingRecursiveComparison()
+                .isEqualTo(model);
     }
 
-    @DisplayName("Should update an entity when specific parameters authorized to be null are null")
+    @DisplayName("Should update an entity when specific model's parameters authorized to be null are null")
     @ParameterizedTest(name = "When {0} is null")
     @MethodSource("nullProviderModel")
-    void updateEntityWhenNull(String key, Consumer<ResourceSpot> consumer) {
-        ResourceSpotEntity entity = new ResourceSpotEntity(1);
+    void updateEntityWhenNull(NullCaseModel nullCase) {
         ResourceSpot model = createModel();
+        ResourceSpotEntity entity = createEntity(null);
 
-        consumer.accept(model);
+        nullCase.consumer.accept(model);
 
-        sessionFactory.inTransaction(session -> mapper.updateEntity(session, entity, model));
+        ResourceSpotEntity DBEntity = plugin.getSessionFactory().fromTransaction(session -> {
+            mapper.updateEntity(session, entity, model);
+            session.persist(entity);
+            session.flush();
+
+            return session.find(ResourceSpotEntity.class, 1);
+        });
+
+        assertTrue(nullCase.predicate.test(DBEntity));
+        assertThat(mapper.toModel(DBEntity))
+                .usingRecursiveComparison()
+                .ignoringFields(nullCase.name())
+                .isEqualTo(model);
     }
 
     static Stream<Arguments> nullProviderEntity() {
         return Stream.of(
-                Arguments.arguments("CustomItemTemplateId", (Consumer<ResourceSpotEntity>) (spot) -> spot.setCustomItemTemplateId(999)),
-                Arguments.arguments("QualityId", (Consumer<ResourceSpotEntity>) (spot) -> spot.setQualityId(999)),
-                Arguments.arguments("MasterySpecializationId", (Consumer<ResourceSpotEntity>) (spot) -> spot.setMasterySpecializationId(999))
-        );
+                new NullCaseEntity("itemTemplate", (r) -> r.setCustomItemTemplateId(999), r -> r.getItemTemplate() == null),
+                new NullCaseEntity("quality", (r) -> r.setQualityId(999), r -> r.getQuality() == null),
+                new NullCaseEntity("masterySpecialization", (r) -> r.setMasterySpecializationId(999), r -> r.getMasterySpecialization() == null)
+        ).map(Arguments::arguments);
     }
 
     static Stream<Arguments> nullProviderModel() {
         return Stream.of(
-                Arguments.arguments("CustomItemTemplate", (Consumer<ResourceSpot>) (spot) -> spot.setItemTemplate(null)),
-                Arguments.arguments("Quality", (Consumer<ResourceSpot>) (spot) -> spot.setQuality(null)),
-                Arguments.arguments("MasterySpecialization", (Consumer<ResourceSpot>) (spot) -> spot.setMasterySpecialization(null))
-        );
+                new NullCaseModel("customItemTemplateId", (r) -> r.setItemTemplate(null), r -> r.getCustomItemTemplateId() == null),
+                new NullCaseModel("qualityId", (r) -> r.setQuality(null), r -> r.getQualityId() == null),
+                new NullCaseModel("masterySpecializationId", (r) -> r.setMasterySpecialization(null), r -> r.getMasterySpecializationId() == null)
+        ).map(Arguments::arguments);
     }
 
-    ResourceSpotEntity createEntity() {
-        ResourceSpotEntity entity = new ResourceSpotEntity(1);
+    ResourceSpotEntity createEntity(Integer id) {
+        ResourceSpotEntity entity = new ResourceSpotEntity(id);
         entity.setName("testRS");
         entity.setLocation(new Location(
                 server.getWorld("testWorld"),
@@ -155,5 +179,27 @@ class ResourceSpotMapperTest {
                 fixtures.qualities().getFirst(),
                 fixtures.masterySpecializations().getFirst()
         );
+    }
+
+    public record NullCaseEntity(
+            String name,
+            Consumer<ResourceSpotEntity> consumer,
+            Predicate<ResourceSpot> predicate
+    ) {
+        @Override
+        public @NonNull String toString() {
+            return name;
+        }
+    }
+
+    public record NullCaseModel(
+            String name,
+            Consumer<ResourceSpot> consumer,
+            Predicate<ResourceSpotEntity> predicate
+    ) {
+        @Override
+        public @NonNull String toString() {
+            return name;
+        }
     }
 }

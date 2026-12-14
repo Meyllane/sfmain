@@ -39,14 +39,26 @@ public class ResourceSpotMapper implements Mapper<ResourceSpotEntity, ResourceSp
                 entity.getzCoord()
         );
 
+        CustomItemTemplate template = entity.getCustomItemTemplateId() == null ?
+                null :
+                globalRegistry.get(CustomItemTemplate.class).get(entity.getCustomItemTemplateId());
+
+        Quality quality = entity.getQualityId() == null ?
+                null :
+                globalRegistry.get(Quality.class).get(entity.getQualityId());
+
+        MasterySpecialization spe = entity.getMasterySpecializationId() == null ?
+                null :
+                globalRegistry.get(MasterySpecialization.class).get(entity.getMasterySpecializationId());
+
         return new ResourceSpot(
                 entity.getId(),
                 entity.getName(),
                 location,
-                globalRegistry.get(CustomItemTemplate.class).get(entity.getCustomItemTemplateId()),
+                template,
                 entity.getMaxInteraction(),
-                globalRegistry.get(Quality.class).get(entity.getQualityId()),
-                globalRegistry.get(MasterySpecialization.class).get(entity.getMasterySpecializationId())
+                quality,
+                spe
         );
     }
 
