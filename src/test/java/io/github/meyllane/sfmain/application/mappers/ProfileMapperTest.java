@@ -319,14 +319,9 @@ class ProfileMapperTest {
             mapper.updateEntity(session, entity, model);
             session.flush();
 
-            ProfileEntity fromDB = getFromDB(session, 1);
+            Profile fromDB = mapper.toModel(getFromDB(session, 1));
 
-            Set<ProfileTraitEntity> dbTraits = fromDB.getProfileTraits();
-
-            assertEquals(2, dbTraits.size());
-            assertFalse(dbTraits.contains(new ProfileTraitEntity(1, "", entity)));
-            assertTrue(dbTraits.contains(new ProfileTraitEntity(2, "NewTestSpe", entity)));
-            assertTrue(dbTraits.contains(new ProfileTraitEntity(3, "", entity)));
+            assertEquals(model, fromDB);
         });
     }
 
@@ -437,6 +432,62 @@ class ProfileMapperTest {
             assertEquals(1, me.getProfileMasterySpeEntities().size());
             assertTrue(me.getProfileMasterySpeEntities().contains(new ProfileMasterySpeEntity(2, me)));
             assertFalse(me.getProfileMasterySpeEntities().contains(new ProfileMasterySpeEntity(1, me)));
+        });
+    }
+
+    @Test
+    @DisplayName("Updates an Entity's PRSInteraction when there were none")
+    void updateEntityPRSInteractionNone() {
+        plugin.getSessionFactory().inTransaction(session -> {
+            ProfileEntity entity = createBaseEntity();
+
+            session.persist(entity);
+            session.flush();
+
+            Profile model = createBaseModel();
+            model.setProfileRSInteractions(Set.of(
+                    new ProfileRSInteraction(fixtures.resourceSpots().getFirst(), 0, LocalDateTime.now())
+            ));
+
+            mapper.updateEntity(session, entity, model);
+
+            session.flush();
+
+            Profile fromDB = mapper.toModel(getFromDB(session, 1));
+
+            assertEquals(model, fromDB);
+        });
+    }
+
+    @Test
+    @DisplayName("Updates and Entity's PRSInteraction")
+    void updateEntityPRSInteraction() {
+        plugin.getSessionFactory().inTransaction(session -> {
+            ResourceSpotEntity rsEntity = session.find(ResourceSpotEntity.class, 1);
+            ProfileEntity entity = createBaseEntity();
+            entity.setProfileRSInteractionEntities(Set.of(
+                    new ProfileRSInteractionEntity(entity, rsEntity, 0, LocalDateTime.now())
+            ));
+
+            session.persist(entity);
+            session.flush();
+
+
+            session.flush();
+
+            Profile model = createBaseModel();
+            model.setProfileRSInteractions(Set.of(
+                    new ProfileRSInteraction(fixtures.resourceSpots().getFirst(), 5, LocalDateTime.now()),
+                    new ProfileRSInteraction(fixtures.resourceSpots().get(1), 0, LocalDateTime.now())
+            ));
+
+            mapper.updateEntity(session, entity, model);
+
+            session.flush();
+
+            Profile fromDB = mapper.toModel(getFromDB(session, 1));
+
+            assertEquals(model, fromDB);
         });
     }
 

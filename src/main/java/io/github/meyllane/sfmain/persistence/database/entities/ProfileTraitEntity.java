@@ -58,12 +58,13 @@ public class ProfileTraitEntity {
     }
 
     @Override
-    public boolean equals(Object obj) {
-        return obj.getClass() == this.getClass() && ((ProfileTraitEntity) obj).traitId.equals(traitId);
+    public boolean equals(Object o) {
+        if (!(o instanceof ProfileTraitEntity that)) return false;
+        return Objects.equals(traitId, that.traitId) && Objects.equals(specialization, that.specialization);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, traitId);
+        return Objects.hash(traitId, specialization);
     }
 }

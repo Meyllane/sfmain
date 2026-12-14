@@ -79,11 +79,11 @@ public class ProfileRSInteractionEntity {
     @Override
     public boolean equals(Object o) {
         if (!(o instanceof ProfileRSInteractionEntity that)) return false;
-        return Objects.equals(id, that.id) && Objects.equals(profile, that.profile) && Objects.equals(resourceSpotEntity, that.resourceSpotEntity);
+        return nbInteraction == that.nbInteraction && Objects.equals(profile, that.profile) && Objects.equals(resourceSpotEntity, that.resourceSpotEntity) && Objects.equals(lastInteractionDate, that.lastInteractionDate);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, profile, resourceSpotEntity);
+        return Objects.hash(profile, resourceSpotEntity, nbInteraction, lastInteractionDate);
     }
 }

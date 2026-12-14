@@ -3,6 +3,7 @@ package io.github.meyllane.sfmain.persistence.database.entities;
 import jakarta.persistence.*;
 
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 
 @Entity
@@ -120,12 +121,13 @@ public class ProfileEntity {
     }
 
     @Override
-    public boolean equals(Object obj) {
-        return obj.getClass() == this.getClass() && ((ProfileEntity) obj).id.equals(id);
+    public boolean equals(Object o) {
+        if (!(o instanceof ProfileEntity entity)) return false;
+        return age == entity.age && Objects.equals(name, entity.name) && Objects.equals(description, entity.description) && Objects.equals(speciesId, entity.speciesId) && Objects.equals(profileTraitEntities, entity.profileTraitEntities) && Objects.equals(profileMasteryEntity, entity.profileMasteryEntity);
     }
 
     @Override
     public int hashCode() {
-        return id.hashCode();
+        return Objects.hash(name, age, description, speciesId, profileTraitEntities, profileMasteryEntity);
     }
 }

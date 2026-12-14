@@ -9,6 +9,7 @@ import io.github.meyllane.sfmain.persistence.database.entities.ProfileEntity;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -132,5 +133,16 @@ public class Profile implements Identifiable {
         if (!profileTraits.remove(profileTrait)) {
             throw new SFException(ErrorMessage.get("profile.missing_trait"));
         }
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (!(o instanceof Profile profile)) return false;
+        return Objects.equals(id, profile.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(id);
     }
 }
