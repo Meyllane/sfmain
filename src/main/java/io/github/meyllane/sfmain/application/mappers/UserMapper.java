@@ -28,7 +28,6 @@ public class UserMapper implements Mapper<UserEntity, User>{
                         entity.getActiveProfile().getId()
                 ));
             user.setActiveProfile(activeProfile);
-            activeProfile.setUser(user);
         }
 
         Set<Profile> profiles = entity.getProfiles().stream()

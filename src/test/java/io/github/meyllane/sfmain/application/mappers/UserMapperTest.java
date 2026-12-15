@@ -17,10 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.assertj.core.api.Assertions.*;
@@ -147,6 +144,33 @@ class UserMapperTest {
         assertThat(model)
                 .usingRecursiveComparison()
                 .isEqualTo(expected);
+    }
+
+    @Test
+    @DisplayName("Maps to a model and assigns the correct user to the owned Profiles but does not change the activeProfile")
+    void toModelProfilesAndActive() {
+        User model = sessionFactory.fromTransaction(session -> {
+            ProfileEntity owned = session.find(ProfileEntity.class, 1);
+            owned.setUser(session.getReference(UserEntity.class, 1));
+
+            UserEntity userEntity = session.find(UserEntity.class, 1);
+            userEntity.setActiveProfile(session.getReference(ProfileEntity.class, 2));
+
+            session.flush();
+
+            return mapper.toModel(userEntity);
+        });
+
+        assertThat(model.getActiveProfile())
+                .isNotNull()
+                .usingRecursiveComparison()
+                .isEqualTo(fixtures.profiles().get(1));
+
+        assertThat(model.getActiveProfile().getUser())
+                .isNull();
+
+        assertThat(model.getProfiles().size()).isEqualTo(1);
+        assertThat(new ArrayList<>(model.getProfiles()).get(0).getUser().getId()).isEqualTo(1);
     }
 
     @Test
