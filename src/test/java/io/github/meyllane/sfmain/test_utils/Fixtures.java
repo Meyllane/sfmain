@@ -2,6 +2,7 @@ package io.github.meyllane.sfmain.test_utils;
 
 import io.github.meyllane.sfmain.application.descriptors.*;
 import io.github.meyllane.sfmain.application.descriptors.custom_items.templates.CustomItemTemplate;
+import io.github.meyllane.sfmain.application.models.Profile;
 import io.github.meyllane.sfmain.application.models.ResourceSpot;
 import io.github.meyllane.sfmain.application.registries.GlobalRegistry;
 import io.github.meyllane.sfmain.application.registries.Registry;
@@ -20,6 +21,7 @@ public class Fixtures {
     private final List<Quality> qualities = new ArrayList<>();
     private final List<CustomItemTemplate> itemTemplates = new ArrayList<>();
     private final List<ResourceSpot> resourceSpots = new ArrayList<>();
+    private final List<Profile> profiles = new ArrayList<>();
 
     public Trait createTrait() {
         int id = traits.size() + 1;
@@ -95,6 +97,20 @@ public class Fixtures {
         return spot;
     }
 
+    public Profile createProfile(Species specie) {
+        int id = profiles.size() + 1;
+        Profile profile = new Profile(
+                id,
+                "Profile " + id,
+                100 + id,
+                "Profile description " + id,
+                specie
+        );
+        profiles.add(profile);
+
+        return profile;
+    }
+
     public GlobalRegistry createGlobalRegistry() {
         GlobalRegistry registry = new GlobalRegistry();
 
@@ -105,6 +121,7 @@ public class Fixtures {
         registry.register(Quality.class, createRegistry("qualities", qualities));
         registry.register(CustomItemTemplate.class, createRegistry("itemTemplates", itemTemplates));
         registry.register(ResourceSpot.class, createRegistry("resourceSpot", resourceSpots));
+        registry.register(Profile.class, createRegistry("profiles", profiles));
 
         return registry;
     }
@@ -139,4 +156,6 @@ public class Fixtures {
     public List<ResourceSpot> resourceSpots() { return resourceSpots;}
 
     public List<CustomItemTemplate> itemTemplates() { return itemTemplates;}
+
+    public List<Profile> profiles() { return profiles;}
 }

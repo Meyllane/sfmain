@@ -55,7 +55,7 @@ public class User implements Identifiable {
     }
 
     public void setProfiles(Set<Profile> profiles) {
-        this.profiles = profiles;
+        this.profiles = new HashSet<>(profiles);
     }
 
     public void setMinecraftName(String minecraftName) {

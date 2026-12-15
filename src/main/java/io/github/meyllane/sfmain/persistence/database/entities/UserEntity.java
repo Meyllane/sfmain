@@ -14,14 +14,13 @@ public class UserEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @NaturalId
     @Column(name = "minecraft_UUID", unique = true)
     private String minecraftUUID;
 
     @Column(name = "minecraft_name")
     private String minecraftName;
 
-    @OneToMany(mappedBy = ProfileEntity_.USER, cascade = {CascadeType.PERSIST})
+    @OneToMany(mappedBy = ProfileEntity_.USER, cascade = {CascadeType.PERSIST}, fetch = FetchType.LAZY)
     private Set<ProfileEntity> profiles = new HashSet<>();
 
     @JoinColumn(name = "active_profile_ID")
@@ -31,6 +30,12 @@ public class UserEntity {
     public UserEntity() {}
 
     public UserEntity(String minecraftUUID, String minecraftName) {
+        this.minecraftUUID = minecraftUUID;
+        this.minecraftName = minecraftName;
+    }
+
+    public UserEntity(Integer id, String minecraftUUID, String minecraftName) {
+        this.id = id;
         this.minecraftUUID = minecraftUUID;
         this.minecraftName = minecraftName;
     }
@@ -75,5 +80,9 @@ public class UserEntity {
     public void removeProfile(ProfileEntity profile) {
         profiles.removeIf(profileEntity -> profileEntity.equals(profile));
         profile.setUser(null);
+    }
+
+    public void setActiveProfile(ProfileEntity activeProfile) {
+        this.activeProfile = activeProfile;
     }
 }

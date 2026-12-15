@@ -23,7 +23,10 @@ public class UserMapper implements Mapper<UserEntity, User>{
         if (entity.getActiveProfile() != null) {
             Profile activeProfile = profileRegistry.get(entity.getActiveProfile().getId());
             if (activeProfile == null)
-                throw new IllegalArgumentException(ErrorMessage.get("profile.unknown"));
+                throw new IllegalArgumentException(String.format(
+                        ErrorMessage.get("registry.profile.unknown_id"),
+                        entity.getActiveProfile().getId()
+                ));
             user.setActiveProfile(activeProfile);
             activeProfile.setUser(user);
         }
@@ -32,12 +35,14 @@ public class UserMapper implements Mapper<UserEntity, User>{
                 .map(pe -> {
                     Profile profile = profileRegistry.get(pe.getId());
                     if (profile == null)
-                        throw new IllegalArgumentException(ErrorMessage.get("profile.unknown"));
+                        throw new IllegalArgumentException(String.format(
+                                ErrorMessage.get("registry.profile.unknown_id"),
+                                pe.getId()
+                        ));
                     profile.setUser(user);
                     return profile;
                 })
                 .collect(Collectors.toSet());
-
         user.setProfiles(profiles);
 
         return user;
