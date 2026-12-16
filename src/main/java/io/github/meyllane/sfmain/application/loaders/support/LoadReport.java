@@ -6,7 +6,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public final class LoadReport {
-    private Integer numberLoaded;
+    private Integer numberLoaded = 0;
     private final String label;
     private final List<ErrorReport> errorReports = new ArrayList<>();
 
@@ -28,5 +28,13 @@ public final class LoadReport {
         }
     }
 
-    private record ErrorReport (Integer id, String errorMessage) {}
+    public List<ErrorReport> getErrorReports() {
+        return errorReports;
+    }
+
+    public Integer getNumberLoaded() {
+        return numberLoaded;
+    }
+
+    public record ErrorReport (Integer id, String errorMessage) {}
 }

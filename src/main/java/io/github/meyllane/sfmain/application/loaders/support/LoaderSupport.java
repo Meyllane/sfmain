@@ -20,7 +20,7 @@ public final class LoaderSupport {
         LoadReport loadReport = new LoadReport(label);
         List<Map<?, ?>> elements = config.getMapList(stringPath);
 
-        for (int i = 0; i <= elements.size(); i++) {
+        for (int i = 0; i <= elements.size()-1; i++) {
             try {
                 T object = parser.apply(elements.get(i));
                 registry.register(object);
@@ -43,6 +43,7 @@ public final class LoaderSupport {
         repository.getAll().forEach(elem -> {
             try {
                 registry.register(elem);
+                loadReport.loaded();
             } catch (Exception e) {
                 loadReport.logError(elem.getId(), e.getMessage());
             }
