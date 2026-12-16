@@ -55,17 +55,13 @@ public class Repository<E, M extends Identifiable> {
             if (graphName != null) {
                 hints.put(GraphSemantic.FETCH.getJakartaHintName(), session.getEntityGraph(graphName));
             }
-            E entity = session.find(type, model.getId(), Map.of(GraphSemantic.FETCH.getJakartaHintName(), hints));
+            E entity = session.find(type, model.getId(), hints);
 
             mapper.updateEntity(session, entity, model);
 
             try {
                 session.flush();
             } catch (Exception e) {
-                if (e instanceof ConstraintViolationException ex) {
-                    String message = "Le paramètre " + ex.getConstraintName() + " existe déjà avec cette valeur et doit être unique.";
-                    throw new SFException(message, ex);
-                }
                 throw new RuntimeException(e);
             }
         });
@@ -80,10 +76,6 @@ public class Repository<E, M extends Identifiable> {
                 session.persist(entity);
                 session.flush();
             } catch (Exception e) {
-                if (e instanceof ConstraintViolationException ex) {
-                    String message = "Le paramètre " + ex.getConstraintName() + " existe déjà avec cette valeur et doit être unique.";
-                    throw new SFException(message, ex);
-                }
                 throw new RuntimeException(e);
             }
 
