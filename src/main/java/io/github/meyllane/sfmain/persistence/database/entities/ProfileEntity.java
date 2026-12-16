@@ -120,6 +120,10 @@ public class ProfileEntity {
         this.profileMasteryEntity = profileMasteryEntity;
     }
 
+    public UserEntity getUser() {
+        return user;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (!(o instanceof ProfileEntity entity)) return false;

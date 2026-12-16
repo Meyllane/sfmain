@@ -5,18 +5,17 @@ import io.github.meyllane.sfmain.SFMain;
 import io.github.meyllane.sfmain.TestSFMain;
 import io.github.meyllane.sfmain.application.descriptors.*;
 import io.github.meyllane.sfmain.application.descriptors.custom_items.templates.CustomItemTemplate;
-import io.github.meyllane.sfmain.application.models.Profile;
-import io.github.meyllane.sfmain.application.models.ProfileMastery;
-import io.github.meyllane.sfmain.application.models.ProfileRSInteraction;
-import io.github.meyllane.sfmain.application.models.ProfileTrait;
+import io.github.meyllane.sfmain.application.models.*;
 import io.github.meyllane.sfmain.application.registries.GlobalRegistry;
 import io.github.meyllane.sfmain.errors.ErrorMessage;
 import io.github.meyllane.sfmain.persistence.database.entities.*;
 import io.github.meyllane.sfmain.test_utils.Fixtures;
+import jakarta.persistence.EntityGraph;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
+import org.hibernate.graph.GraphSemantic;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -30,6 +29,7 @@ import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.*;
 
 class ProfileMapperTest {
     ServerMock server;
@@ -72,13 +72,15 @@ class ProfileMapperTest {
         mapper = new ProfileMapper(globalRegistry);
 
         sessionFactory.inTransaction(session -> {
-            ResourceSpotMapper rsMapper = new ResourceSpotMapper(globalRegistry, server);
+            ResourceSpot spot = fixtures.resourceSpots().getFirst();
             ResourceSpotEntity rsEntity = new ResourceSpotEntity();
-            rsMapper.updateEntity(
-                    session,
-                    rsEntity,
-                    fixtures.resourceSpots().getFirst()
-            );
+            rsEntity.setName(spot.getName());
+            rsEntity.setQualityId(spot.getQuality().id());
+            rsEntity.setMasterySpecializationId(spot.getMasterySpecialization().id());
+            rsEntity.setCustomItemTemplateId(spot.getItemTemplate().getId());
+            rsEntity.setMaxInteraction(20);
+            rsEntity.setLocation(loc);
+
             session.persist(rsEntity);
             session.flush();
         });
@@ -491,6 +493,39 @@ class ProfileMapperTest {
         });
     }
 
+    @Test
+    @DisplayName("Updates an Entity's owner")
+    void updatesEntityOwner() {
+        Profile model = createBaseModel();
+        model.setUser(new User(1, "AUUIDString", "MinecraftName"));
+        plugin.getSessionFactory().inTransaction(session -> {
+
+            ProfileEntity profileEntity = createBaseEntity();
+            profileEntity.setName("TestProfile");
+            UserEntity userEntity = new UserEntity("AUUIDString", "MinecraftName");
+
+            session.persist(profileEntity);
+            session.persist(userEntity);
+
+            session.flush();
+
+            ProfileEntity base = session.find(ProfileEntity_._full_profile, 1);
+            session.detach(base);
+            ProfileEntity updated = session.find(ProfileEntity_._full_profile, 1);
+            mapper.updateEntity(session, updated, model);
+            session.detach(updated);
+
+            assertThat(updated)
+                    .usingRecursiveComparison()
+                    .ignoringFields("user", "profileTraitEntities", "profileMasteryEntity", "profileRSInteractionEntities")
+                    .isEqualTo(base);
+
+            assertThat(base.getUser()).isNull();
+            assertThat(updated.getUser()).isNotNull();
+            assertThat(updated.getUser().getId()).isEqualTo(1);
+        });
+    }
+
     ProfileEntity getFromDB(Session session, Integer ID) {
         return session.createSelectionQuery("FROM ProfileEntity where ID = ?1", ProfileEntity.class)
                 .setParameter(1, ID)
@@ -501,9 +536,9 @@ class ProfileMapperTest {
 
     ProfileEntity createBaseEntity() {
         ProfileEntity entity = new ProfileEntity();
-        entity.setName("TestName");
+        entity.setName("TestProfile");
         entity.setAge(100);
-        entity.setDescription("TestDesc");
+        entity.setDescription("Test Description");
         entity.setSpeciesId(fixtures.species().getFirst().id());
 
         return entity;
