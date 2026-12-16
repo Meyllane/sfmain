@@ -33,17 +33,11 @@ class UserMapperTest {
 
     @BeforeEach
     void setUp() throws InvalidConfigurationException {
-        YamlConfiguration config = new YamlConfiguration();
-        config.loadFromString("""
-                url: jdbc:h2:mem:test;MODE=MySQL
-                user: "root"
-                password: ""
-                """);
+        fixtures = new Fixtures();
 
-        source = DatabaseFactory.createDataSource(config);
+        source = DatabaseFactory.createDataSource(fixtures.getDatabaseYamlConfiguration());
         sessionFactory = DatabaseFactory.createSessionFactory(source, TestSFMain.class.getClassLoader());
 
-        fixtures = new Fixtures();
         fixtures.createSpecies();
         fixtures.createProfile(fixtures.species().getFirst());
         fixtures.createProfile(fixtures.species().getFirst());

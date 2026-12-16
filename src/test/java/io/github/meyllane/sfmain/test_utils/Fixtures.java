@@ -9,6 +9,8 @@ import io.github.meyllane.sfmain.application.registries.Registry;
 import io.github.meyllane.sfmain.application.utils.Identifiable;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -158,4 +160,14 @@ public class Fixtures {
     public List<CustomItemTemplate> itemTemplates() { return itemTemplates;}
 
     public List<Profile> profiles() { return profiles;}
+
+    public YamlConfiguration getDatabaseYamlConfiguration() throws InvalidConfigurationException {
+        YamlConfiguration config = new YamlConfiguration();
+        config.loadFromString("""
+                url: jdbc:h2:mem:test;MODE=MySQL
+                user: "root"
+                password: ""
+                """);
+        return config;
+    }
 }
