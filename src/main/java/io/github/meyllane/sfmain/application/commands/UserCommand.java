@@ -1,5 +1,6 @@
 package io.github.meyllane.sfmain.application.commands;
 
+import dev.jorel.commandapi.CommandAPI;
 import dev.jorel.commandapi.CommandAPICommand;
 import dev.jorel.commandapi.arguments.Argument;
 import dev.jorel.commandapi.arguments.ArgumentSuggestions;
@@ -24,57 +25,55 @@ public final class UserCommand {
     private final BukkitScheduler scheduler;
     private final Repository<UserEntity, User> userRepository;
     private final Server server;
+    private final SFMain plugin;
 
-    public UserCommand(GlobalRegistry globalRegistry, BukkitScheduler scheduler, Repository<UserEntity, User> userRepository, Server server) {
+    public UserCommand(GlobalRegistry globalRegistry, BukkitScheduler scheduler, Repository<UserEntity, User> userRepository, Server server, SFMain plugin) {
         this.globalRegistry = globalRegistry;
         this.scheduler = scheduler;
         this.userRepository = userRepository;
         this.server = server;
+        this.plugin = plugin;
     }
 
-    public CommandAPICommand register() {
+    public CommandAPICommand build() {
         return new CommandAPICommand("user")
-                .withArguments(userArgument("userName"))
                 .withSubcommand(new CommandAPICommand("set_active_profile")
+                        .withArguments(userArgument("userName"))
                         .withArguments(profileArgument("profileName"))
                         .withPermission("sfmain.user.set_active_profile")
                         .executesPlayer((player, args) -> {
-                            try {
-                                User user = globalRegistry.get(User.class).get(
-                                        User.BY_MINECRAFT_NAME,
-                                        args.getByClassOrDefault("userName", String.class, "")
-                                );
+                            User user = globalRegistry.get(User.class).get(
+                                    User.BY_MINECRAFT_NAME,
+                                    args.getByClassOrDefault("userName", String.class, "")
+                            );
 
-                                if (user == null)
-                                    throw new SFException(ErrorMessage.get("user.unknown"));
+                            if (user == null)
+                                throw CommandAPI.failWithString(ErrorMessage.get("user.unknown"));
 
-                                Profile profile = globalRegistry.get(Profile.class).get(
-                                        Profile.BY_NAME,
-                                        args.getByClassOrDefault("profileName", String.class, "")
-                                );
+                            Profile profile = globalRegistry.get(Profile.class).get(
+                                    Profile.BY_NAME,
+                                    args.getByClassOrDefault("profileName", String.class, "")
+                            );
 
-                                if (profile == null)
-                                    throw new SFException(ErrorMessage.get("profile.unknown"));
+                            if (profile == null)
+                                throw CommandAPI.failWithString(ErrorMessage.get("profile.unknown"));
 
-                                user.setActiveProfile(profile);
+                            user.setActiveProfile(profile);
 
-                                Player userPlayer = server.getPlayer(user.getMinecraftUUID());
+                            Player userPlayer = server.getPlayer(user.getMinecraftUUID());
 
-                                if (userPlayer != null)
-                                    userPlayer.displayName(Component.text(profile.getName()));
+                            if (userPlayer != null)
+                                userPlayer.displayName(Component.text(profile.getName()));
 
-                                scheduler.runTaskAsynchronously(SFMain.getPlugin(SFMain.class), () -> {
-                                    userRepository.update(user);
-                                    scheduler.runTask(SFMain.getPlugin(SFMain.class), () -> {
-                                        player.sendMessage(PluginMessageHandler.buildPluginMessageComponent(
-                                                "L'opération a bien été exécuté.",
-                                                PluginMessageType.SUCCESS
-                                        ));
-                                    });
+                            scheduler.runTaskAsynchronously(this.plugin, () -> {
+                                userRepository.update(user);
+                                scheduler.runTask(this.plugin, () -> {
+                                    player.sendMessage(PluginMessageHandler.buildPluginMessageComponent(
+                                            "L'opération a bien été exécuté.",
+                                            PluginMessageType.SUCCESS
+                                    ));
                                 });
-                            } catch (Exception e) {
-                                PluginMessageHandler.handleErrors(player, e);
-                            }
+                            });
                         })
                 );
 
