@@ -1,21 +1,20 @@
 package io.github.meyllane.sfmain.application.mappers;
 
 import dev.jorel.commandapi.MockCommandAPIPlugin;
-import io.github.meyllane.sfmain.SFMain;
 import io.github.meyllane.sfmain.TestSFMain;
-import io.github.meyllane.sfmain.application.descriptors.*;
+import io.github.meyllane.sfmain.application.descriptors.Mastery;
+import io.github.meyllane.sfmain.application.descriptors.MasterySpecialization;
+import io.github.meyllane.sfmain.application.descriptors.Quality;
 import io.github.meyllane.sfmain.application.descriptors.custom_items.templates.CustomItemTemplate;
 import io.github.meyllane.sfmain.application.models.*;
 import io.github.meyllane.sfmain.application.registries.GlobalRegistry;
 import io.github.meyllane.sfmain.errors.ErrorMessage;
 import io.github.meyllane.sfmain.persistence.database.entities.*;
 import io.github.meyllane.sfmain.test_utils.Fixtures;
-import jakarta.persistence.EntityGraph;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
-import org.hibernate.graph.GraphSemantic;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -28,8 +27,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.assertj.core.api.Assertions.*;
 
 class ProfileMapperTest {
     ServerMock server;
