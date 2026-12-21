@@ -40,6 +40,7 @@ class RepositoryTest {
     GlobalRegistry globalRegistry;
     ServerMock server;
     TestSFMain plugin;
+
     @BeforeEach
     void setUp() throws InvalidConfigurationException {
         server = MockBukkit.mock();
