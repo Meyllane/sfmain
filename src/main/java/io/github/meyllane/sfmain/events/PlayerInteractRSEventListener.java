@@ -26,6 +26,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.java.JavaPlugin;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -38,10 +39,12 @@ public class PlayerInteractRSEventListener implements Listener {
     private static final long RESET_TIME = 168; //Time, in hours, before reseting the number of interaction; 7 * 24h
     private final GlobalRegistry globalRegistry;
     private final Repository<ProfileEntity, Profile> repo;
+    private final SFMain plugin;
 
-    public PlayerInteractRSEventListener(GlobalRegistry globalRegistry, Repository<ProfileEntity, Profile> repo) {
+    public PlayerInteractRSEventListener(GlobalRegistry globalRegistry, Repository<ProfileEntity, Profile> repo, SFMain plugin) {
         this.globalRegistry = globalRegistry;
         this.repo = repo;
+        this.plugin = plugin;
     }
 
     @EventHandler
@@ -125,7 +128,7 @@ public class PlayerInteractRSEventListener implements Listener {
         prs.increaseInteractionCount();
         prs.setLastInteractionDate(LocalDateTime.now());
         Bukkit.getScheduler().runTaskAsynchronously(
-                SFMain.getPlugin(SFMain.class),
+                this.plugin,
                 () -> repo.update(profile)
         );
     }
@@ -154,11 +157,11 @@ public class PlayerInteractRSEventListener implements Listener {
     }
 
     private Quality scoreToQuality(int score) {
-        if (score <= -1) return globalRegistry.get(Quality.class).get(1);
-        if (score <= 2)  return globalRegistry.get(Quality.class).get(2);
-        if (score <= 5)  return globalRegistry.get(Quality.class).get(3);
+        if (score <= -1) return globalRegistry.get(Quality.class).get(0);
+        if (score <= 2)  return globalRegistry.get(Quality.class).get(1);
+        if (score <= 5)  return globalRegistry.get(Quality.class).get(2);
 
-        return globalRegistry.get(Quality.class).get(4);
+        return globalRegistry.get(Quality.class).get(3);
     }
 
     private void giveItemToPlayer(Player player, ItemStack item) throws SFException {
