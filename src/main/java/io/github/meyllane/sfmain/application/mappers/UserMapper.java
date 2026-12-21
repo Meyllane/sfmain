@@ -4,6 +4,7 @@ import io.github.meyllane.sfmain.application.models.Profile;
 import io.github.meyllane.sfmain.application.models.User;
 import io.github.meyllane.sfmain.application.registries.Registry;
 import io.github.meyllane.sfmain.errors.ErrorMessage;
+import io.github.meyllane.sfmain.persistence.database.entities.ProfileEntity;
 import io.github.meyllane.sfmain.persistence.database.entities.UserEntity;
 import jakarta.persistence.EntityManager;
 
@@ -50,5 +51,8 @@ public class UserMapper implements Mapper<UserEntity, User>{
     public void updateEntity(EntityManager em, UserEntity entity, User model) {
         entity.setMinecraftUUID(model.getMinecraftUUID());
         entity.setMinecraftName(model.getMinecraftName());
+        if (model.getActiveProfile() != null) {
+            entity.setActiveProfile(em.getReference(ProfileEntity.class, model.getActiveProfile().getId()));
+        }
     }
 }
