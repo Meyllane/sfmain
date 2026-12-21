@@ -37,8 +37,8 @@ import java.util.function.Consumer;
 
 public class SFMain extends JavaPlugin {
     private ConfigRegistry configRegistry;
-    private final GlobalRegistry globalRegistry = new GlobalRegistry();
-    private HikariDataSource source;
+    protected GlobalRegistry globalRegistry = new GlobalRegistry();
+    protected HikariDataSource source;
     private final HashMap<Class<?>, Repository<?, ?>> repositoryMap = new HashMap<>();
 
     protected SessionFactory sessionFactory;
@@ -46,9 +46,8 @@ public class SFMain extends JavaPlugin {
     @Override
     public void onEnable() {
         configRegistry = new ConfigRegistry(this.getDataFolder(), ConfigFiles.files, s -> saveResource(s, false));
-        source = DatabaseFactory.createDataSource(configRegistry.get(HikariDataSource.class));
 
-        sessionFactory = DatabaseFactory.createSessionFactory(source, this.getClassLoader());
+        initDB();
 
         initGlobalRegistry();
         NamespaceKeyManager.init(this);
@@ -153,7 +152,8 @@ public class SFMain extends JavaPlugin {
 
         this.getServer().getPluginManager().registerEvents(new PlayerInteractRSEventListener(
                 globalRegistry,
-                (Repository<ProfileEntity, Profile>) repositoryMap.get(Profile.class)
+                (Repository<ProfileEntity, Profile>) repositoryMap.get(Profile.class),
+                this
         ), this);
 
         //Command registration
@@ -167,7 +167,8 @@ public class SFMain extends JavaPlugin {
                 globalRegistry,
                 this.getServer().getScheduler(),
                 (Repository<UserEntity, User>) repositoryMap.get(User.class),
-                this.getServer())
+                this.getServer(), this)
+                .build()
                 .register();
 
         new ResourceSpotCommand(
@@ -248,6 +249,12 @@ public class SFMain extends JavaPlugin {
                     r.addIndex(User.BY_MINECRAFT_NAME, new Index<>(User::getMinecraftName));
                     r.addIndex(User.BY_MINECRAFT_UUID, new Index<>(User::getMinecraftUUID));
                 }));
+    }
+
+    protected void initDB() {
+        source = DatabaseFactory.createDataSource(configRegistry.get(HikariDataSource.class));
+
+        sessionFactory = DatabaseFactory.createSessionFactory(source, this.getClassLoader());
     }
 
     protected ResourceSpotHighlightManager createRSHManager() {
