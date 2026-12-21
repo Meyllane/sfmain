@@ -67,6 +67,8 @@ class LoaderSupportTest {
 
     @AfterEach
     void tearDown() {
+        source.close();
+        sessionFactory.close();
     }
 
     @Test
