@@ -2,19 +2,19 @@ qualities:
   - ID: 1
     name: Mauvais
     value: -1
-    color: "#965454"
+    hexColor: "#965454"
 
   - ID: 2
     name: Commune
     value: 0
-    color: "#65D152"
+    hexColor: "#65D152"
 
   - ID: 3
     name: Bonne
     value: 1
-    color: "#52CFD1"
+    hexColor: "#52CFD1"
 
   - ID: 4
     name: Excellente
     value: 2
-    color: "#C252D1"
+    hexColor: "#C252D1"
