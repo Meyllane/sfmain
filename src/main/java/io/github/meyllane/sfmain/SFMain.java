@@ -140,7 +140,7 @@ public class SFMain extends JavaPlugin {
                 "custom_items",
                 globalRegistry.get(CustomItemTemplate.class),
                 m -> CustomItemTemplate.fromMap(m, globalRegistry)
-        );
+        ).report(this.getLogger());
 
         //Register listeners
 
@@ -168,14 +168,13 @@ public class SFMain extends JavaPlugin {
                 this.getServer().getScheduler(),
                 (Repository<UserEntity, User>) repositoryMap.get(User.class),
                 this.getServer(), this)
-                .build()
                 .register();
 
         new ResourceSpotCommand(
                 globalRegistry,
                 (Repository<ResourceSpotEntity, ResourceSpot>) repositoryMap.get(ResourceSpot.class),
                 this.getServer().getScheduler(),
-                createRSHManager())
+                createRSHManager(), this)
                 .register();
 
         new CustomItemCommand(globalRegistry).register();
