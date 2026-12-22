@@ -1,5 +1,6 @@
 package io.github.meyllane.sfmain.events;
 
+import dev.jorel.commandapi.exceptions.WrapperCommandSyntaxException;
 import io.github.meyllane.sfmain.SFMain;
 import io.github.meyllane.sfmain.application.descriptors.Quality;
 import io.github.meyllane.sfmain.application.descriptors.custom_items.InstanceContext;
@@ -48,7 +49,7 @@ public class PlayerInteractRSEventListener implements Listener {
     }
 
     @EventHandler
-    public void onPlayerInteractRSEvent(PlayerInteractEvent event) {
+    public void onPlayerInteractRSEvent(PlayerInteractEvent event) throws WrapperCommandSyntaxException {
         if (event.getAction().isLeftClick()) return;
 
         if (event.getHand() == EquipmentSlot.OFF_HAND) return;
