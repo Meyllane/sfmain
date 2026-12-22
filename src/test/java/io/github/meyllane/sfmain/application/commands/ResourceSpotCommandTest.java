@@ -108,6 +108,36 @@ class ResourceSpotCommandTest {
                 .isEqualTo(spot);
     }
 
+    @Test
+    @DisplayName("Deletes a ResourceSpot")
+    void delete() {
+        ResourceSpot spot = getResourceSpot();
+
+        server.addPlayer(player);
+        player.setOp(true);
+        server.getScheduler().waitAsyncTasksFinished();
+
+        assertCommandSucceeds(player, "rs delete baseSpot");
+        server.getScheduler().waitAsyncTasksFinished();
+
+        ResourceSpotEntity entity = sessionFactory.fromTransaction(session -> session.find(ResourceSpotEntity.class, 1));
+
+        assertThat(entity).isNull();
+        assertThat(plugin.getGlobalRegistry().get(ResourceSpot.class).get(1)).isNull();
+    }
+
+    @Test
+    @DisplayName("Fails to delete a non-existent ResourceSpot")
+    void failDeleteUnknown() {
+        server.addPlayer(player);
+        player.setOp(true);
+        server.getScheduler().waitAsyncTasksFinished();
+
+        Exception exception = assertThrows(CommandSyntaxException.class, () -> dispatchCommand(player, "rs delete baseSpot"));
+
+        assertThat(exception.getMessage()).contains(ErrorMessage.get("resource_spot.unknown_name"));
+    }
+
     @DisplayName("Fails to update when the player does not have the permission")
     @ParameterizedTest(name = "When {0} is updated")
     @MethodSource("validUpdateCaseProvider")
