@@ -7,6 +7,8 @@ import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.hibernate.SessionFactory;
 
+import java.util.UUID;
+
 public class TestSFMain extends SFMain {
     @Override
     protected ResourceSpotHighlightManager createRSHManager() {
@@ -27,8 +29,9 @@ public class TestSFMain extends SFMain {
 
     @Override
     protected void initDB() {
+        UUID uuid = UUID.randomUUID();
         this.source = DatabaseFactory.createDataSource(
-                "jdbc:h2:mem:test;MODE=MySQL",
+                "jdbc:h2:mem:test" + uuid + ";MODE=MySQL",
                 "root",
                 ""
         );
