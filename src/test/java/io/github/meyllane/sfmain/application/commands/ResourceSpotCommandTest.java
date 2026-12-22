@@ -32,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static dev.jorel.commandapi.CommandAPITestUtilities.*;
 import static org.assertj.core.api.Assertions.*;
 
+//TODO: Add a test for permissions for commands other than update
 class ResourceSpotCommandTest {
     SessionFactory sessionFactory;
     ServerMock server;
