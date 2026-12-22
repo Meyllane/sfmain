@@ -5,6 +5,7 @@ import com.zaxxer.hikari.HikariDataSource;
 import dev.jorel.commandapi.MockCommandAPIPlugin;
 import io.github.meyllane.sfmain.TestSFMain;
 import io.github.meyllane.sfmain.application.loaders.DatabaseFactory;
+import io.github.meyllane.sfmain.application.mappers.ProfileMapper;
 import io.github.meyllane.sfmain.application.mappers.UserMapper;
 import io.github.meyllane.sfmain.application.models.Profile;
 import io.github.meyllane.sfmain.application.models.User;
@@ -12,6 +13,7 @@ import io.github.meyllane.sfmain.application.registries.Registry;
 import io.github.meyllane.sfmain.errors.ErrorMessage;
 import io.github.meyllane.sfmain.persistence.database.entities.ProfileEntity;
 import io.github.meyllane.sfmain.persistence.database.entities.UserEntity;
+import net.kyori.adventure.text.Component;
 import org.hibernate.SessionFactory;
 import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.AfterEach;
@@ -25,6 +27,7 @@ import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 
+import java.awt.*;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -34,22 +37,25 @@ import static dev.jorel.commandapi.CommandAPITestUtilities.*;
 
 class UserCommandTest {
 
-    HikariDataSource source;
     SessionFactory sessionFactory;
     ServerMock server;
     TestSFMain plugin;
-    UUID playerUUID;
     PlayerMock player;
-    UserMapper mapper;
+    UserMapper userMapper;
+    ProfileMapper profileMapper;
 
     private final String SET_ACTIVE_PROFILE_PERM = "sfmain.user.set_active_profile";
 
     @BeforeEach
     void setUp() {
-        source = DatabaseFactory.createDataSource("jdbc:h2:mem:test;MODE=MySQL", "root", "");
-        sessionFactory = DatabaseFactory.createSessionFactory(source, TestSFMain.class.getClassLoader());
+        server = MockBukkit.mock();
+        MockCommandAPIPlugin.load();
+        plugin = MockBukkit.load(TestSFMain.class);
 
-        playerUUID = UUID.randomUUID();
+        sessionFactory = plugin.getSessionFactory();
+
+        profileMapper = new ProfileMapper(plugin.getGlobalRegistry());
+        userMapper = new UserMapper(plugin.getGlobalRegistry().get(Profile.class));
 
         sessionFactory.inTransaction(session -> {
 
@@ -59,33 +65,27 @@ class UserCommandTest {
                 profile.setName("TestProfile" + i);
                 profile.setSpeciesId(1);
                 session.persist(profile);
+                session.flush();
+                plugin.getGlobalRegistry().get(Profile.class).register(profileMapper.toModel(profile));
+
+                UserEntity user = new UserEntity();
+                user.setMinecraftName("mockPlayer"+i);
+                user.setMinecraftUUID(UUID.randomUUID().toString());
+
+                session.persist(user);
+                session.flush();
+                plugin.getGlobalRegistry().get(User.class).register(userMapper.toModel(user));
             }
-
-            UserEntity user = new UserEntity();
-            user.setMinecraftName("mockPlayer");
-            user.setMinecraftUUID(playerUUID.toString());
-
-            session.persist(user);
-
-            session.flush();
         });
 
-        server = MockBukkit.mock();
-        MockCommandAPIPlugin.load();
-        plugin = MockBukkit.load(TestSFMain.class);
-
         server.addSimpleWorld("testWorld");
-        player = new PlayerMock(server, "mockPlayer", playerUUID);
+        player = new PlayerMock(server, "mockPlayer1", UUID.fromString(plugin.getGlobalRegistry().get(User.class).get(1).getMinecraftUUID()));
         player.addAttachment(plugin, SET_ACTIVE_PROFILE_PERM, true);
-
-        mapper = new UserMapper(plugin.getGlobalRegistry().get(Profile.class));
     }
 
     @AfterEach
     void tearDown() {
         MockBukkit.unmock();
-        source.close();
-        sessionFactory.close();
     }
 
     @Test
@@ -94,7 +94,11 @@ class UserCommandTest {
         server.addPlayer(player);
         server.getScheduler().waitAsyncTasksFinished();
 
-        assertCommandSucceeds(player, "user set_active_profile mockPlayer TestProfile1");
+        assertCommandSucceedsWithArguments(
+                player,
+                "user set_active_profile mockPlayer1 TestProfile1",
+                "mockPlayer1", "TestProfile1"
+        );
         server.getScheduler().waitAsyncTasksFinished();
 
         Registry<User> userRegistry = plugin.getGlobalRegistry().get(User.class);
@@ -102,7 +106,7 @@ class UserCommandTest {
 
         User fromDB = sessionFactory.fromTransaction(session -> {
             UserEntity entity = session.find(UserEntity.class, 1);
-            return mapper.toModel(entity);
+            return userMapper.toModel(entity);
         });
 
         assertThat(userRegistry.get(1))
@@ -116,18 +120,32 @@ class UserCommandTest {
                 .usingRecursiveComparison()
                 .withStrictTypeChecking()
                 .isEqualTo(expectedActiveProfile);
+
+        assertThat(player.displayName()).isEqualTo(Component.text("TestProfile1"));
+    }
+
+    @Test
+    @DisplayName("Gives the correct suggestions for userName")
+    void suggestUserName() {
+        assertCommandSuggests(player, "user set_active_profile ", "mockPlayer1", "mockPlayer2");
+    }
+
+    @Test
+    @DisplayName("Gives the correct suggestions for profileName")
+    void suggestProfileName() {
+        assertCommandSuggests(player, "user set_active_profile mockPlayer1 ", "TestProfile1", "TestProfile2");
     }
 
     @DisplayName("Fails when the command is malformed")
     @ParameterizedTest(name = "Fails when {0} is not found in GlobalRegistry")
     @MethodSource("provideErrorCase")
     void parameterUnknownCase(ParameterUnknownCase errorCase) {
-        List<String> args = new java.util.ArrayList<>(List.of("user set_active_profile", "mockPlayer", "TestProfile1"));
+        List<String> args = new java.util.ArrayList<>(List.of("user set_active_profile", "mockPlayer1", "TestProfile1"));
 
         args.set(errorCase.index, errorCase.value);
         String command = String.join(" ", args);
 
-        assertCommandFails(player, command, errorCase.errorMessage);
+        assertCommandFails(player, command, appendErrorMessage(errorCase.errorMessage));
     }
 
     static Stream<Arguments> provideErrorCase() {
@@ -151,11 +169,15 @@ class UserCommandTest {
 
     @Test
     @DisplayName("Fails when the player does not have the correct permission")
-    void noPerm() throws CommandSyntaxException {
+    void noPerm() {
         player.addAttachment(plugin, SET_ACTIVE_PROFILE_PERM, false);
         server.addPlayer(player);
         server.getScheduler().waitAsyncTasksFinished();
 
-        assertCommandFails(player, "user set_active_profile mockPlayer TestProfile1", "Incorrect argument for command at position 5: user <--[HERE]");
+        assertCommandFails(player, "user set_active_profile mockPlayer1 TestProfile1", "Incorrect argument for command at position 5: user <--[HERE]");
+    }
+
+    private String appendErrorMessage(String errorMessage) {
+        return "[SFMain] " + errorMessage;
     }
 }

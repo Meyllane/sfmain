@@ -20,6 +20,8 @@ import org.bukkit.Server;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitScheduler;
 
+import java.util.UUID;
+
 public final class UserCommand {
     private final GlobalRegistry globalRegistry;
     private final BukkitScheduler scheduler;
@@ -35,48 +37,51 @@ public final class UserCommand {
         this.plugin = plugin;
     }
 
-    public CommandAPICommand build() {
-        return new CommandAPICommand("user")
+    public void register() {
+        new CommandAPICommand("user")
                 .withSubcommand(new CommandAPICommand("set_active_profile")
                         .withArguments(userArgument("userName"))
                         .withArguments(profileArgument("profileName"))
                         .withPermission("sfmain.user.set_active_profile")
                         .executesPlayer((player, args) -> {
-                            User user = globalRegistry.get(User.class).get(
-                                    User.BY_MINECRAFT_NAME,
-                                    args.getByClassOrDefault("userName", String.class, "")
-                            );
+                            try {
+                                User user = globalRegistry.get(User.class).get(
+                                        User.BY_MINECRAFT_NAME,
+                                        args.getByClassOrDefault("userName", String.class, "")
+                                );
 
-                            if (user == null)
-                                throw CommandAPI.failWithString(ErrorMessage.get("user.unknown"));
+                                if (user == null)
+                                    throw new SFException(ErrorMessage.get("user.unknown"));
 
-                            Profile profile = globalRegistry.get(Profile.class).get(
-                                    Profile.BY_NAME,
-                                    args.getByClassOrDefault("profileName", String.class, "")
-                            );
+                                Profile profile = globalRegistry.get(Profile.class).get(
+                                        Profile.BY_NAME,
+                                        args.getByClassOrDefault("profileName", String.class, "")
+                                );
 
-                            if (profile == null)
-                                throw CommandAPI.failWithString(ErrorMessage.get("profile.unknown"));
+                                if (profile == null)
+                                    throw new SFException(ErrorMessage.get("profile.unknown"));
 
-                            user.setActiveProfile(profile);
+                                user.setActiveProfile(profile);
 
-                            Player userPlayer = server.getPlayer(user.getMinecraftUUID());
+                                Player userPlayer = server.getPlayer(UUID.fromString(user.getMinecraftUUID()));
 
-                            if (userPlayer != null)
-                                userPlayer.displayName(Component.text(profile.getName()));
+                                if (userPlayer != null)
+                                    userPlayer.displayName(Component.text(profile.getName()));
 
-                            scheduler.runTaskAsynchronously(this.plugin, () -> {
-                                userRepository.update(user);
-                                scheduler.runTask(this.plugin, () -> {
-                                    player.sendMessage(PluginMessageHandler.buildPluginMessageComponent(
-                                            "L'opération a bien été exécuté.",
-                                            PluginMessageType.SUCCESS
-                                    ));
+                                scheduler.runTaskAsynchronously(this.plugin, () -> {
+                                    userRepository.update(user);
+                                    scheduler.runTask(this.plugin, () -> {
+                                        player.sendMessage(PluginMessageHandler.buildPluginMessageComponent(
+                                                "L'opération a bien été exécuté.",
+                                                PluginMessageType.SUCCESS
+                                        ));
+                                    });
                                 });
-                            });
+                            } catch (Exception e) {
+                                PluginMessageHandler.handleErrors(player, e);
+                            }
                         })
-                );
-
+                ).register();
     }
 
     private Argument<String> userArgument(String nodeName) {
