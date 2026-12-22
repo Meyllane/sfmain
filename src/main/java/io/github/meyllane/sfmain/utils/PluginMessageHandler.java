@@ -1,5 +1,7 @@
 package io.github.meyllane.sfmain.utils;
 
+import dev.jorel.commandapi.CommandAPIPaper;
+import dev.jorel.commandapi.exceptions.WrapperCommandSyntaxException;
 import io.github.meyllane.sfmain.errors.ErrorMessage;
 import io.github.meyllane.sfmain.errors.SFException;
 import net.kyori.adventure.text.Component;
@@ -20,14 +22,14 @@ public final class PluginMessageHandler {
                 .append(finalMessage);
     }
 
-    public static void handleErrors(Player player, Exception e) {
+    public static void handleErrors(Player player, Exception e) throws WrapperCommandSyntaxException {
         String errorMessage;
         if (e instanceof SFException) {
             errorMessage = e.getMessage();
         } else {
             errorMessage = ErrorMessage.get("general.unexpected_error");
         }
-        player.sendMessage(PluginMessageHandler.buildPluginMessageComponent(
+        throw CommandAPIPaper.failWithAdventureComponent(PluginMessageHandler.buildPluginMessageComponent(
                 errorMessage,
                 PluginMessageType.ERROR
         ));

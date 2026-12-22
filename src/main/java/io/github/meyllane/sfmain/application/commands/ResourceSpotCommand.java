@@ -1,7 +1,10 @@
 package io.github.meyllane.sfmain.application.commands;
 
+import dev.jorel.commandapi.CommandAPI;
 import dev.jorel.commandapi.CommandAPICommand;
+import dev.jorel.commandapi.CommandAPIPaper;
 import dev.jorel.commandapi.arguments.*;
+import dev.jorel.commandapi.exceptions.WrapperCommandSyntaxException;
 import dev.jorel.commandapi.executors.CommandArguments;
 import io.github.meyllane.sfmain.SFMain;
 import io.github.meyllane.sfmain.application.descriptors.MasterySpecialization;
@@ -38,16 +41,18 @@ public final class ResourceSpotCommand {
     private final Repository<ResourceSpotEntity, ResourceSpot> repository;
     private final BukkitScheduler scheduler;
     private final ResourceSpotHighlightManager highlightManager;
+    private final SFMain plugin;
 
     private final int SCAN_RANGE = 20;
     private final String SCAN_OPTION_AVAILABLE = "available";
     private final String SCAN_OPTION_ALL = "all";
 
-    public ResourceSpotCommand(GlobalRegistry globalRegistry, Repository<ResourceSpotEntity, ResourceSpot> repository, BukkitScheduler scheduler, ResourceSpotHighlightManager highlightManager) {
+    public ResourceSpotCommand(GlobalRegistry globalRegistry, Repository<ResourceSpotEntity, ResourceSpot> repository, BukkitScheduler scheduler, ResourceSpotHighlightManager highlightManager, SFMain plugin) {
         this.globalRegistry = globalRegistry;
         this.repository = repository;
         this.scheduler = scheduler;
         this.highlightManager = highlightManager;
+        this.plugin = plugin;
     }
 
     public void register() {
@@ -77,21 +82,23 @@ public final class ResourceSpotCommand {
                 .withArguments(arguments)
                 .withPermission(permission)
                 .executesPlayer((player, args) -> {
+                    ResourceSpot resourceSpot;
                     try {
-                        ResourceSpot resourceSpot = parser.apply(player, args);
-
-                        scheduler.runTaskAsynchronously(SFMain.getPlugin(SFMain.class), () -> {
-                            repositoryConsumer.accept(resourceSpot);
-                            scheduler.runTask(SFMain.getPlugin(SFMain.class), () -> {
-                                player.sendMessage(PluginMessageHandler.buildPluginMessageComponent(
-                                        "L'opération a bien été exécuté.",
-                                        PluginMessageType.SUCCESS
-                                ));
-                            });
-                        });
+                        resourceSpot = parser.apply(player, args);
                     } catch (Exception e) {
                         PluginMessageHandler.handleErrors(player, e);
+                        return;
                     }
+
+                    scheduler.runTaskAsynchronously(this.plugin, () -> {
+                        repositoryConsumer.accept(resourceSpot);
+                        scheduler.runTask(this.plugin, () -> {
+                            player.sendMessage(PluginMessageHandler.buildPluginMessageComponent(
+                                    "L'opération a bien été exécuté.",
+                                    PluginMessageType.SUCCESS
+                            ));
+                        });
+                    });
                 });
     }
 
@@ -156,21 +163,25 @@ public final class ResourceSpotCommand {
     }
 
     private CommandAPICommand getUpdateCommand() {
-        CommandAPICommand updateCommand = new CommandAPICommand("update")
-                .withArguments(resourceSpotArgument("rsName"));
+        CommandAPICommand updateCommand = new CommandAPICommand("update");
 
         updateCommand.withSubcommand(registerModelCommand(
                 "name",
-                List.of(new TextArgument("newName")),
+                List.of(resourceSpotArgument("rsName"), new TextArgument("newName")),
                 "sfmain.resource_spot.update.name",
                 (player, args) -> {
+                    ResourceSpot spot = getResourceSpot(args);
+
                     String newName = args.getByClassOrDefault("newName", String.class, "");
-                    ResourceSpot spot = globalRegistry.get(ResourceSpot.class).get(
+                    if (newName.isEmpty())
+                        throw new SFException(ErrorMessage.get("resource_spot.empty_name"));
+
+                    ResourceSpot dup = globalRegistry.get(ResourceSpot.class).get(
                             ResourceSpot.BY_NAME,
                             newName
                     );
 
-                    if (spot == null)
+                    if (dup != null)
                         throw new SFException(ErrorMessage.get("resource_spot.duplicate_name"));
 
                     spot.setName(newName);
@@ -182,7 +193,7 @@ public final class ResourceSpotCommand {
 
         updateCommand.withSubcommand(registerModelCommand(
                 "location",
-                List.of(),
+                List.of(resourceSpotArgument("rsName")),
                 "sfmain.resource_spot.update.location",
                 (player, args) -> {
                     Location location = Objects.requireNonNull(player.getTargetBlockExact(10)).getLocation();
@@ -199,7 +210,7 @@ public final class ResourceSpotCommand {
 
         updateCommand.withSubcommand(registerModelCommand(
                 "item",
-                List.of(customItemTemplateArgument("customItemName")),
+                List.of(resourceSpotArgument("rsName"), customItemTemplateArgument("customItemName")),
                 "sfmain.resource_spot.update.custom_item",
                 (player, args) -> {
                     ResourceSpot spot = getResourceSpot(args);
@@ -210,7 +221,7 @@ public final class ResourceSpotCommand {
                     );
 
                     if (template == null)
-                        throw new SFException(ErrorMessage.get("registry.custom_item.unknown"));
+                        throw new SFException(ErrorMessage.get("custom_item_template.registry.unknown_short_name"));
 
                     spot.setItemTemplate(template);
                     return spot;
@@ -220,13 +231,13 @@ public final class ResourceSpotCommand {
 
         updateCommand.withSubcommand(registerModelCommand(
                 "max_interaction",
-                List.of(new IntegerArgument("maxInteraction")),
+                List.of(resourceSpotArgument("rsName"), new IntegerArgument("maxInteraction")),
                 "sfmain.resource_spot.update.max_interaction",
                 (player, args) -> {
                     ResourceSpot spot = getResourceSpot(args);
-                    int maxInteraction = args.getByClassOrDefault("maxInteraction", Integer.class, 1);
+                    int maxInteraction = args.getByClassOrDefault("maxInteraction", Integer.class, -1);
 
-                    if (maxInteraction < 0)
+                    if (maxInteraction <= 0)
                         throw new SFException(ErrorMessage.get("resource_spot.invalid_max_interaction"));
 
                     spot.setMaxInteraction(maxInteraction);
@@ -238,7 +249,7 @@ public final class ResourceSpotCommand {
 
         updateCommand.withSubcommand(registerModelCommand(
                 "quality",
-                List.of(qualityArgument("qualityName")),
+                List.of(resourceSpotArgument("rsName"), qualityArgument("qualityName")),
                 "sfmain.resource_spot.update.quality",
                 (player, args) -> {
                     ResourceSpot spot = getResourceSpot(args);
@@ -249,7 +260,7 @@ public final class ResourceSpotCommand {
                     );
 
                     if (quality == null)
-                        throw new SFException(ErrorMessage.get("quality.unknown"));
+                        throw new SFException(ErrorMessage.get("quality.registry.unknown"));
 
                     spot.setQuality(quality);
 
@@ -260,7 +271,7 @@ public final class ResourceSpotCommand {
 
         updateCommand.withSubcommand(registerModelCommand(
                 "mastery_specialization",
-                List.of(masterySpeArgument("masterySpeName")),
+                List.of(resourceSpotArgument("rsName"), masterySpeArgument("masterySpeName")),
                 "sfmain.resource_spot.update.mastery_spe",
                 (player, args) -> {
                     ResourceSpot spot = getResourceSpot(args);
@@ -271,7 +282,7 @@ public final class ResourceSpotCommand {
                     );
 
                     if (spe == null)
-                        throw new SFException(ErrorMessage.get("registry.mastery_spe.unknown"));
+                        throw new SFException(ErrorMessage.get("mastery_spe.registry.unknown"));
 
                     spot.setMasterySpecialization(spe);
                     return spot;
