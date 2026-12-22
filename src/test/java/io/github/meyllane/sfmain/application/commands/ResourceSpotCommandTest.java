@@ -1,15 +1,11 @@
 package io.github.meyllane.sfmain.application.commands;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.zaxxer.hikari.HikariDataSource;
 import dev.jorel.commandapi.MockCommandAPIPlugin;
-import dev.jorel.commandapi.exceptions.WrapperCommandSyntaxException;
-import io.github.meyllane.sfmain.SFMain;
 import io.github.meyllane.sfmain.TestSFMain;
 import io.github.meyllane.sfmain.application.descriptors.MasterySpecialization;
 import io.github.meyllane.sfmain.application.descriptors.Quality;
 import io.github.meyllane.sfmain.application.descriptors.custom_items.templates.CustomItemTemplate;
-import io.github.meyllane.sfmain.application.loaders.DatabaseFactory;
 import io.github.meyllane.sfmain.application.mappers.ResourceSpotMapper;
 import io.github.meyllane.sfmain.application.models.ResourceSpot;
 import io.github.meyllane.sfmain.errors.ErrorMessage;
@@ -25,9 +21,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
-import org.mockito.Mock;
 
-import java.util.ArrayList;
+
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -84,7 +79,7 @@ class ResourceSpotCommandTest {
     @ParameterizedTest(name = "When {0} is updated")
     @MethodSource("validUpdateCaseProvider")
     void update(UpdateCase updateCase) {
-        ResourceSpot spot = getResourceSpot();
+        ResourceSpot spot = getResourceSpot("baseSpot");
 
         server.addPlayer(player);
         server.getScheduler().waitAsyncTasksFinished();
@@ -111,7 +106,7 @@ class ResourceSpotCommandTest {
     @Test
     @DisplayName("Deletes a ResourceSpot")
     void delete() {
-        ResourceSpot spot = getResourceSpot();
+        ResourceSpot spot = getResourceSpot("baseSpot");
 
         server.addPlayer(player);
         player.setOp(true);
@@ -124,6 +119,20 @@ class ResourceSpotCommandTest {
 
         assertThat(entity).isNull();
         assertThat(plugin.getGlobalRegistry().get(ResourceSpot.class).get(1)).isNull();
+    }
+
+    @DisplayName("Suggests the correct auto-completion")
+    @ParameterizedTest(name = "Should suggests {0}")
+    @MethodSource("suggestionCaseProvider")
+    void suggestions(SuggestionCase suggestionCase) {
+        getResourceSpot("baseSpot1");
+        getResourceSpot("baseSpot2");
+
+        server.addPlayer(player);
+        server.getScheduler().waitAsyncTasksFinished();
+        player.setOp(true);
+
+        assertCommandSuggests(player, suggestionCase.command, suggestionCase.suggestions.toArray(String[]::new));
     }
 
     @Test
@@ -154,7 +163,7 @@ class ResourceSpotCommandTest {
     @ParameterizedTest(name = "When {0}")
     @MethodSource("updateErrorCaseProvider")
     void failsUpdateErrorCase(ErrorCase errorCase) {
-        ResourceSpot spot = getResourceSpot();
+        getResourceSpot("baseSpot");
 
         server.addPlayer(player);
         player.setOp(true);
@@ -219,15 +228,29 @@ class ResourceSpotCommandTest {
         ).map(Arguments::arguments);
     }
 
-    private ResourceSpot getResourceSpot() {
+    static Stream<Arguments> suggestionCaseProvider() {
+        List<String> spotNames = List.of("baseSpot1", "baseSpot2");
+        return Stream.of(
+                new SuggestionCase("rs update name ", spotNames),
+                new SuggestionCase("rs delete ", spotNames),
+                new SuggestionCase("rs clone ", spotNames),
+                new SuggestionCase("rs view ", spotNames),
+                new SuggestionCase("rs update location ", spotNames),
+                new SuggestionCase("rs update item baseSpot1 ", List.of("item_1", "item_2", "item_3")),
+                new SuggestionCase("rs update quality baseSpot1 ", List.of("Bonne", "Commune", "Excellente", "Mauvaise")),
+                new SuggestionCase("rs update mastery_specialization baseSpot1 ", List.of("Cueilleur", "Cuisinier", "Scalpeur", "Soudeur"))
+        ).map(Arguments::arguments);
+    }
+
+    private ResourceSpot getResourceSpot(String name) {
         ResourceSpot spot = sessionFactory.fromTransaction(session -> {
             ResourceSpotEntity entity = new ResourceSpotEntity();
-            entity.setName("baseSpot");
+            entity.setName(name);
             entity.setMaxInteraction(2);
             entity.setQualityId(1);
             entity.setMasterySpecializationId(1);
             entity.setCustomItemTemplateId(1);
-            entity.setLocation(new Location(world, 0, 0, 0));
+            entity.setLocation(new Location(world, Math.random()*100, Math.random()*100, Math.random()*100));
 
             session.persist(entity);
             session.flush();
@@ -259,6 +282,16 @@ class ResourceSpotCommandTest {
         @Override
         public @NonNull String toString() {
             return subcommand + " = " + value;
+        }
+    }
+
+    private record SuggestionCase(
+            String command,
+            List<String> suggestions
+    ) {
+        @Override
+        public @NonNull String toString() {
+            return suggestions.toString() + " for " + command;
         }
     }
 
