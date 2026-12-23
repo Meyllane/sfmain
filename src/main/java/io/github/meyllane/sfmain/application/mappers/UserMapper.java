@@ -53,6 +53,8 @@ public class UserMapper implements Mapper<UserEntity, User>{
         entity.setMinecraftName(model.getMinecraftName());
         if (model.getActiveProfile() != null) {
             entity.setActiveProfile(em.getReference(ProfileEntity.class, model.getActiveProfile().getId()));
+        } else {
+            entity.setActiveProfile(null);
         }
     }
 }

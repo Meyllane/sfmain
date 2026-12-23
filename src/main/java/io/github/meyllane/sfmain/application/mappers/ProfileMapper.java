@@ -112,6 +112,8 @@ public class ProfileMapper implements Mapper<ProfileEntity, Profile>{
 
         if (model.getUser() != null) {
             entity.setUser(em.getReference(UserEntity.class, model.getUser().getId()));
+        } else {
+            entity.setUser(null);
         }
     }
 
