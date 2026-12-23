@@ -59,7 +59,7 @@ public final class CustomItemCommand {
                                 .get(Quality.BY_NAME, qualityName);
 
                         if (quality == null)
-                            throw new SFException(ErrorMessage.get("quality.unknown"));
+                            throw new SFException(ErrorMessage.get("quality.registry.unknown"));
 
                         CustomItemInstance itemInstance = itemTemplate.createDefault(new InstanceContext(quality));
                         itemInstance.getItemStack().setAmount(1);
