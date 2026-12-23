@@ -1,7 +1,9 @@
 package io.github.meyllane.sfmain.application.commands;
 
 
+import dev.jorel.commandapi.AbstractArgumentTree;
 import dev.jorel.commandapi.CommandAPICommand;
+import dev.jorel.commandapi.CommandTree;
 import dev.jorel.commandapi.arguments.*;
 import dev.jorel.commandapi.executors.CommandArguments;
 import io.github.meyllane.sfmain.SFMain;
@@ -17,14 +19,17 @@ import io.github.meyllane.sfmain.application.registries.GlobalRegistry;
 import io.github.meyllane.sfmain.errors.ErrorMessage;
 import io.github.meyllane.sfmain.errors.SFException;
 import io.github.meyllane.sfmain.persistence.database.entities.ProfileEntity;
+import io.github.meyllane.sfmain.persistence.database.entities.UserEntity;
 import io.github.meyllane.sfmain.persistence.database.repositories.Repository;
 import io.github.meyllane.sfmain.utils.PluginMessageHandler;
 import io.github.meyllane.sfmain.utils.PluginMessageType;
+import org.bukkit.command.CommandSender;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -32,16 +37,20 @@ import java.util.stream.Collectors;
 
 public final class ProfileCommand {
     private final GlobalRegistry globalRegistry;
-    private final Repository<ProfileEntity, Profile> repository;
+    private final Map<Class<?>, Repository<?, ?>> repositoryMap;
     private final BukkitScheduler scheduler;
+    private final SFMain plugin;
+    private final Repository<ProfileEntity, Profile> profileRepository;
 
-    public ProfileCommand(GlobalRegistry globalRegistry, Repository<ProfileEntity, Profile> repository, BukkitScheduler scheduler) {
+    public ProfileCommand(GlobalRegistry globalRegistry, Map<Class<?>, Repository<?, ?>>  repositoryMap, BukkitScheduler scheduler, SFMain plugin) {
         this.globalRegistry = globalRegistry;
-        this.repository = repository;
+        this.repositoryMap = repositoryMap;
         this.scheduler = scheduler;
+        this.plugin = plugin;
+        this.profileRepository = (Repository<ProfileEntity, Profile>) repositoryMap.get(Profile.class);
     }
 
-    public CommandAPICommand registerCommand(
+    public CommandAPICommand registerCommandold(
             String label,
             List<Argument<?>> arguments,
             String permission,
@@ -55,9 +64,9 @@ public final class ProfileCommand {
                     try {
                         Profile profile = parser.apply(args);
 
-                        scheduler.runTaskAsynchronously(SFMain.getPlugin(SFMain.class), () -> {
+                        scheduler.runTaskAsynchronously(this.plugin, () -> {
                             repositoryConsumer.accept(profile);
-                            scheduler.runTask(SFMain.getPlugin(SFMain.class), () -> {
+                            scheduler.runTask(this.plugin, () -> {
                                 player.sendMessage(PluginMessageHandler.buildPluginMessageComponent(
                                         "L'opération a bien été exécuté.",
                                         PluginMessageType.SUCCESS
@@ -70,19 +79,49 @@ public final class ProfileCommand {
                 });
     }
 
-    public void register() {
-        List<CommandAPICommand> subs = new ArrayList<>();
-        subs.add(getCreateCommand());
-        subs.add(getUpdateCommands());
-        subs.add(getDeleteCommand());
-        subs.addAll(getLinkCommand());
+    public Argument<String> registerCommand(
+            String label,
+            List<Argument<?>> arguments,
+            String permission,
+            Function<CommandArguments, Profile> parser,
+            Consumer<Profile> repositoryConsumer
+    ) {
+        Argument<?> last = arguments.getLast();
+        last.executesPlayer((player, args) -> {
+            try {
+                Profile profile = parser.apply(args);
 
-        new CommandAPICommand("profile")
-                .withSubcommands(subs.toArray(CommandAPICommand[]::new))
-                .register();
+                scheduler.runTaskAsynchronously(this.plugin, () -> {
+                    repositoryConsumer.accept(profile);
+                    scheduler.runTask(this.plugin, () -> {
+                        player.sendMessage(PluginMessageHandler.buildPluginMessageComponent(
+                                "L'opération a bien été exécuté.",
+                                PluginMessageType.SUCCESS
+                        ));
+                    });
+                });
+            } catch (Exception e) {
+                PluginMessageHandler.handleErrors(player, e);
+            }
+        });
+
+        return new LiteralArgument(label)
+                .withPermission(permission)
+                .thenNested(arguments.toArray(new Argument<?>[0]));
     }
 
-    private CommandAPICommand getCreateCommand() {
+    public void register() {
+        CommandTree tree = new CommandTree("profile")
+                .then(getCreateCommand())
+                .then(getUpdateCommands())
+                .then(getDeleteCommand());
+
+        getLinkCommands().forEach(tree::then);
+
+        tree.register();
+    }
+
+    private Argument<String> getCreateCommand() {
         return registerCommand(
                 "create",
                 List.of(new TextArgument("profileName"), speciesArgument("speciesName")),
@@ -102,33 +141,44 @@ public final class ProfileCommand {
                     );
 
                     if (species == null)
-                        throw new SFException(ErrorMessage.get("registry.species.unknown"));
+                        throw new SFException(ErrorMessage.get("species.registry.unknown"));
 
                     return new Profile(profileName, species);
                 },
                 (profile) -> {
-                    Profile finalProfile = repository.create(profile);
+                    Profile finalProfile = profileRepository.create(profile);
 
                     globalRegistry.get(Profile.class).register(finalProfile);
                 }
         );
     }
 
-    private CommandAPICommand getDeleteCommand() {
+    @SuppressWarnings("unchecked")
+    private Argument<String> getDeleteCommand() {
         return registerCommand(
                 "delete",
                 List.of(profileArgument("profileName")),
                 "sfmain.profile.delete",
                 this::getProfile,
                 (profile) -> {
-                    repository.delete(profile);
+                    List<User> users = globalRegistry.get(User.class).values()
+                            .stream()
+                            .filter(user -> user.getActiveProfile() == profile)
+                            .peek(user -> user.setActiveProfile(null))
+                            .toList();
+
+                    Repository<UserEntity, User> userRepo = (Repository<UserEntity, User>) repositoryMap.get(User.class);
+                    users.forEach(userRepo::update);
+
+                    profileRepository.delete(profile);
                     globalRegistry.get(Profile.class).remove(profile);
                 }
         );
     }
 
-    private List<CommandAPICommand> getLinkCommand() {
-        List<CommandAPICommand> commands = new ArrayList<>();
+    private List<Argument<String>> getLinkCommands() {
+        List<Argument<String>> commands = new ArrayList<>();
+
         commands.add(registerCommand(
                 "link",
                 List.of(profileArgument("profileName"), userArgument("userName")),
@@ -151,7 +201,7 @@ public final class ProfileCommand {
 
                     return profile;
                 },
-                repository::update
+                profileRepository::update
         ));
 
         commands.add(registerCommand(
@@ -176,17 +226,17 @@ public final class ProfileCommand {
 
                     return profile;
                 },
-                repository::update
+                profileRepository::update
         ));
 
         return commands;
     }
 
-    private CommandAPICommand getUpdateCommands() {
-        CommandAPICommand updateCommand = new CommandAPICommand("update")
-                .withArguments(profileArgument("profileName"));
+    private Argument<String> getUpdateCommands() {
+        Argument<String> updateCommand = new LiteralArgument("update")
+                .then(profileArgument("profileName"));
 
-        List<CommandAPICommand> subs = new ArrayList<>();
+        List<Argument<String>> subs = new ArrayList<>();
 
         subs.add(registerCommand(
                 "age",
@@ -200,7 +250,7 @@ public final class ProfileCommand {
                     profile.setAge(age);
                     return profile;
                 },
-                repository::update
+                profileRepository::update
         ));
 
         subs.add(registerCommand(
@@ -222,7 +272,7 @@ public final class ProfileCommand {
                     globalRegistry.get(Profile.class).register(profile);
                     return profile;
                 },
-                repository::update
+                profileRepository::update
         ));
 
         subs.add(registerCommand(
@@ -238,12 +288,12 @@ public final class ProfileCommand {
                     );
 
                     if (species == null)
-                        throw new SFException(ErrorMessage.get("registry.species.unknown"));
+                        throw new SFException(ErrorMessage.get("species.registry.unknown"));
 
                     profile.setSpecies(species);
                     return profile;
                 },
-                repository::update
+                profileRepository::update
         ));
 
         subs.add(registerCommand(
@@ -267,11 +317,11 @@ public final class ProfileCommand {
 
                     return profile;
                 },
-                repository::update
+                profileRepository::update
         ));
 
-        subs.add(new CommandAPICommand("trait")
-                .withSubcommand(registerCommand(
+        subs.add(new LiteralArgument("trait")
+                .then(registerCommand(
                         "remove",
                         List.of(traitArgument("traitName", "remove")),
                         "sfmain.profile.update.remove.trait",
@@ -292,9 +342,9 @@ public final class ProfileCommand {
                             profile.setProfileTraits(profileTraits);
                             return profile;
                         },
-                        repository::update
+                        profileRepository::update
                 ))
-                .withSubcommand(registerCommand(
+                .then(registerCommand(
                         "add",
                         List.of(traitArgument("traitName", "add"), new TextArgument("specialization")),
                         "sfmain.profile.update.add.trait",
@@ -320,12 +370,12 @@ public final class ProfileCommand {
                             profile.addProfileTrait(new ProfileTrait(targetedTrait, specialization));
                             return profile;
                         },
-                        repository::update
+                        profileRepository::update
                 ))
         );
 
-        subs.add(new CommandAPICommand("mastery_spe")
-                .withSubcommand(registerCommand(
+        subs.add(new LiteralArgument("mastery_spe")
+                .then(registerCommand(
                         "add",
                         List.of(masterySpeArgument("masterySpeName", "add")),
                         "sfmain.profile.update.add.mastery_spe",
@@ -338,7 +388,7 @@ public final class ProfileCommand {
                             );
 
                             if (masterySpecialization == null)
-                                throw new SFException(ErrorMessage.get("registry.mastery_spe.unknown"));
+                                throw new SFException(ErrorMessage.get("mastery_spe.registry.unknown"));
 
                             if (!profile.getProfileMastery().getMastery().getSpecializations().contains(masterySpecialization))
                                 throw new SFException(ErrorMessage.get("profile.mastery_and_spe_incompatibility"));
@@ -350,9 +400,9 @@ public final class ProfileCommand {
 
                             return profile;
                         },
-                        repository::update
+                        profileRepository::update
                 ))
-                .withSubcommand(registerCommand(
+                .then(registerCommand(
                         "remove",
                         List.of(masterySpeArgument("masterySpeName", "remove")),
                         "sfmain.profile.update.remove.mastery_spe",
@@ -365,7 +415,7 @@ public final class ProfileCommand {
                             );
 
                             if (masterySpecialization == null)
-                                throw new SFException(ErrorMessage.get("registry.mastery_spe.unknown"));
+                                throw new SFException(ErrorMessage.get("mastery_spe.registry.unknown"));
 
                             if (!profile.getProfileMastery().getMasterySpecializations().contains(masterySpecialization))
                                 throw new SFException(ErrorMessage.get("profile.missing_spe"));
@@ -374,11 +424,11 @@ public final class ProfileCommand {
 
                             return profile;
                         },
-                        repository::update
+                        profileRepository::update
                 ))
         );
 
-        updateCommand.withSubcommands(subs.toArray(CommandAPICommand[]::new));
+        subs.forEach(updateCommand::then);
 
         return updateCommand;
     }
