@@ -37,6 +37,8 @@ public class Profile implements Identifiable {
     public Profile(String name, Species species)  {
         this.name = name;
         this.species = species;
+        this.age = 0;
+        this.description = "";
     }
 
     public Profile(String name) {
