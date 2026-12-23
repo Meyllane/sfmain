@@ -50,35 +50,6 @@ public final class ProfileCommand {
         this.profileRepository = (Repository<ProfileEntity, Profile>) repositoryMap.get(Profile.class);
     }
 
-    public CommandAPICommand registerCommandold(
-            String label,
-            List<Argument<?>> arguments,
-            String permission,
-            Function<CommandArguments, Profile> parser,
-            Consumer<Profile> repositoryConsumer
-    ) {
-        return new CommandAPICommand(label)
-                .withArguments(arguments)
-                .withPermission(permission)
-                .executesPlayer((player, args) -> {
-                    try {
-                        Profile profile = parser.apply(args);
-
-                        scheduler.runTaskAsynchronously(this.plugin, () -> {
-                            repositoryConsumer.accept(profile);
-                            scheduler.runTask(this.plugin, () -> {
-                                player.sendMessage(PluginMessageHandler.buildPluginMessageComponent(
-                                        "L'opération a bien été exécuté.",
-                                        PluginMessageType.SUCCESS
-                                ));
-                            });
-                        });
-                    } catch (Exception e) {
-                        PluginMessageHandler.handleErrors(player, e);
-                    }
-                });
-    }
-
     public Argument<String> registerCommand(
             String label,
             List<Argument<?>> arguments,
@@ -113,7 +84,7 @@ public final class ProfileCommand {
     public void register() {
         CommandTree tree = new CommandTree("profile")
                 .then(getCreateCommand())
-                .then(getUpdateCommands())
+                .then(getUpdateCommand())
                 .then(getDeleteCommand());
 
         getLinkCommands().forEach(tree::then);
@@ -232,15 +203,12 @@ public final class ProfileCommand {
         return commands;
     }
 
-    private Argument<String> getUpdateCommands() {
-        Argument<String> updateCommand = new LiteralArgument("update")
-                .then(profileArgument("profileName"));
-
+    private Argument<String> getUpdateCommand() {
         List<Argument<String>> subs = new ArrayList<>();
 
         subs.add(registerCommand(
                 "age",
-                List.of(new LiteralArgument("age"), new IntegerArgument("ageValue")),
+                List.of(new IntegerArgument("ageValue")),
                 "sfmain.profile.update.age",
                 (args) -> {
                     Profile profile = getProfile(args);
@@ -324,7 +292,7 @@ public final class ProfileCommand {
                 .then(registerCommand(
                         "remove",
                         List.of(traitArgument("traitName", "remove")),
-                        "sfmain.profile.update.remove.trait",
+                        "sfmain.profile.update.trait.remove",
                         (args) -> {
                             Profile profile = getProfile(args);
                             Trait targetedTrait = globalRegistry.get(Trait.class).get(
@@ -346,8 +314,8 @@ public final class ProfileCommand {
                 ))
                 .then(registerCommand(
                         "add",
-                        List.of(traitArgument("traitName", "add"), new TextArgument("specialization")),
-                        "sfmain.profile.update.add.trait",
+                        List.of(traitArgument("traitName", "add"), new TextArgument("specialization").setOptional(true)),
+                        "sfmain.profile.update.trait.add",
                         (args) -> {
                             Profile profile = getProfile(args);
                             Trait targetedTrait = globalRegistry.get(Trait.class).get(
@@ -378,7 +346,7 @@ public final class ProfileCommand {
                 .then(registerCommand(
                         "add",
                         List.of(masterySpeArgument("masterySpeName", "add")),
-                        "sfmain.profile.update.add.mastery_spe",
+                        "sfmain.profile.update.mastery_spe.add",
                         (args) ->{
                             Profile profile = getProfile(args);
 
@@ -405,7 +373,7 @@ public final class ProfileCommand {
                 .then(registerCommand(
                         "remove",
                         List.of(masterySpeArgument("masterySpeName", "remove")),
-                        "sfmain.profile.update.remove.mastery_spe",
+                        "sfmain.profile.update.mastery_spe.remove",
                         (args) -> {
                             Profile profile = getProfile(args);
 
@@ -428,9 +396,11 @@ public final class ProfileCommand {
                 ))
         );
 
-        subs.forEach(updateCommand::then);
+        Argument<String> profileArg = profileArgument("profileName");
+        subs.forEach(profileArg::then);
 
-        return updateCommand;
+        return new LiteralArgument("update")
+                .then(profileArg);
     }
 
     private Argument<String> speciesArgument(String nodeName) {

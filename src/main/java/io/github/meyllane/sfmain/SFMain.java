@@ -159,8 +159,8 @@ public class SFMain extends JavaPlugin {
         //Command registration
         new ProfileCommand(
                 globalRegistry,
-                (Repository<ProfileEntity, Profile>) repositoryMap.get(Profile.class),
-                this.getServer().getScheduler())
+                repositoryMap,
+                this.getServer().getScheduler(), this)
                 .register();
 
         new UserCommand(
