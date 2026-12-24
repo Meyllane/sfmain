@@ -64,7 +64,7 @@ public final class CustomItemCommand {
                         CustomItemInstance itemInstance = itemTemplate.createDefault(new InstanceContext(quality));
                         itemInstance.getItemStack().setAmount(1);
 
-                        if (players == null)
+                        if (players.isEmpty())
                             throw new SFException(ErrorMessage.get("give.null_player"));
                         for (Player p: players) {
                             if (p == null) continue;
