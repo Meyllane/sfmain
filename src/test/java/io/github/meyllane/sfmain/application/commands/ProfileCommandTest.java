@@ -8,6 +8,7 @@ import io.github.meyllane.sfmain.application.descriptors.Species;
 import io.github.meyllane.sfmain.application.mappers.ProfileMapper;
 import io.github.meyllane.sfmain.application.mappers.UserMapper;
 import io.github.meyllane.sfmain.application.models.*;
+import io.github.meyllane.sfmain.errors.ErrorMessage;
 import io.github.meyllane.sfmain.persistence.database.entities.*;
 import org.bukkit.World;
 import org.hibernate.SessionFactory;
@@ -223,6 +224,27 @@ class ProfileCommandTest {
         runnable.run();
     }
 
+    @DisplayName("Fails command")
+    @ParameterizedTest(name = "When {0}")
+    @MethodSource("errorCaseProvider")
+    void failsCommand(ErrorCase errorCase) {
+        Profile profile1 = getProfile("baseProfile1");
+        getProfile("baseProfile2");
+        User user = getUser(player, profile1);
+        user.setProfiles(Set.of(profile1));
+
+        server.addPlayer(player);
+        server.getScheduler().waitAsyncTasksFinished();
+
+        if (!errorCase.permission.isEmpty()) {
+            player.addAttachment(plugin, errorCase.permission, true);
+        }
+
+        Exception exception = assertThrows(CommandSyntaxException.class, () -> dispatchCommand(player, errorCase.command));
+
+        assertThat(exception.getMessage()).contains(errorCase.errorMessage);
+    }
+
     static Stream<Arguments> updateCaseProvider() {
         return Stream.of(
                 new UpdateCase("age 55", "sfmain.profile.update.age",
@@ -276,6 +298,21 @@ class ProfileCommandTest {
 
                             assertThat(ids).containsExactlyInAnyOrder(3, 4);
                         })
+        ).map(Arguments::arguments);
+    }
+
+    static Stream<Arguments> errorCaseProvider() {
+        return Stream.of(
+                new ErrorCase("profile create baseProfile1 Humain", "sfmain.profile.create", ErrorMessage.get("profile.profile_name_already_taken")),
+                new ErrorCase("profile create newProfile nonexistent", "sfmain.profile.create", ErrorMessage.get("species.registry.unknown")),
+                new ErrorCase("profile create newProfile nonexistent", "", "Incorrect argument"),
+                new ErrorCase("profile delete nonexistent", "sfmain.profile.delete", ErrorMessage.get("profile.unknown")),
+                new ErrorCase("profile delete baseProfile1", "", "Incorrect argument"),
+                new ErrorCase("profile link baseProfile2 nonexistent", "sfmain.profile.link", ErrorMessage.get("user.unknown")),
+                new ErrorCase("profile link baseProfile1 mockPlayer", "sfmain.profile.link", ErrorMessage.get("user.duplicate_profile")),
+                new ErrorCase("profile unlink baseProfile1 mockPlayer", "", "Incorrect argument"),
+                new ErrorCase("profile unlink baseProfile1 nonexistent", "sfmain.profile.unlink", ErrorMessage.get("user.unknown")),
+                new ErrorCase("profile unlink baseProfile2 mockPlayer", "sfmain.profile.unlink", ErrorMessage.get("user.missing_profile"))
         ).map(Arguments::arguments);
     }
 
@@ -334,6 +371,17 @@ class ProfileCommandTest {
         @Override
         public @NonNull String toString() {
             return command;
+        }
+    }
+
+    private record ErrorCase(
+            String command,
+            String permission,
+            String errorMessage
+    ) {
+        @Override
+        public @NonNull String toString() {
+            return command + " => " + errorMessage;
         }
     }
 }
