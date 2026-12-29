@@ -165,4 +165,15 @@ public final class CustomItemTemplate implements Identifiable {
             Integer id,
             Integer qualityId
     ) {}
+
+    @Override
+    public boolean equals(Object o) {
+        if (!(o instanceof CustomItemTemplate that)) return false;
+        return Objects.equals(id, that.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(id);
+    }
 }
